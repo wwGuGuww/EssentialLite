@@ -255,7 +255,7 @@ object ToolUi {
         }
     }
 
-    const val TOOL_COUNT = 10
+    const val TOOL_COUNT = 11
 }
 
 /** 4×3 mini tuş noktaları: sırayla biri yanar (tasarım: Hesap kartı). */
@@ -317,7 +317,8 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
         Tool("timer", 1, "sayaç zamanlayıcı odak pomodoro zaman", false), Tool("stopwatch", 1, "kronometre tur zaman", false),
         Tool("level", 2, "su terazisi düzlem ölçü", false), Tool("metro", 3, "metronom bpm tempo müzik", true),
         Tool("pass", 5, "şifre parola üretici güvenlik", true),
-        Tool("link", 4, "pc bağlantısı bilgisayar qr senkron dosya bildirim sistem", true)
+        Tool("link", 4, "pc bağlantısı bilgisayar qr senkron dosya bildirim sistem", true),
+        Tool("memento", 1, "memento mori ölüm hayat yaşam kalan süre zaman", false)
     )
     private val cats = listOf("HEPSİ", "ZAMAN", "ÖLÇÜ", "MÜZİK", "SİSTEM", "ÜRET")
 
@@ -565,6 +566,23 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                 })
                 addView(Ui.text(this@ToolsActivity, "4/4 · ALLEGRO", 10f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
             })
+            "memento" -> {
+                val st = Memento.state(this)
+                box("MEMENTO MORI", MementoActivity::class.java, {
+                    if (st == null) {
+                        addView(Ui.display(this@ToolsActivity, "GİR", 34f))
+                        addView(Ui.text(this@ToolsActivity, "DOĞUM TARİHİNİ GİR", 10f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
+                    } else {
+                        addView(LinearLayout(this@ToolsActivity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.BOTTOM
+                            addView(Ui.display(this@ToolsActivity, st.yearsLeft.toString(), 48f))
+                            addView(Ui.text(this@ToolsActivity, "YIL", 10f, Ui.GREY).apply { letterSpacing = 0.14f; setPadding(dp(6), 0, 0, dp(6)) })
+                        })
+                        addView(Ui.text(this@ToolsActivity, "${st.left.months} AY · ${st.left.days} GÜN", 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
+                    }
+                })
+            }
             "link" -> {
                 val live = Link.live
                 box("PC BAĞLANTISI · QR", LinkActivity::class.java, {

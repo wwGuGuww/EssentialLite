@@ -137,6 +137,61 @@
         <activity android:name=".MetronomeActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".TimerActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CalcAdvActivity" android:exported="false" android:screenOrientation="portrait" />
+        <receiver android:name=".WSaat" android:exported="true" android:label="Essential · Saat">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WAlarm" android:exported="true" android:label="Essential · Alarm">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WKrono" android:exported="true" android:label="Essential · Kronometre">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WSayac" android:exported="true" android:label="Essential · Sayaç · Odak">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WHesap" android:exported="true" android:label="Essential · Hesap">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WPil" android:exported="true" android:label="Essential · Pil">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WTerazi" android:exported="true" android:label="Essential · Su terazisi">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WMetro" android:exported="true" android:label="Essential · Metronom">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WSifre" android:exported="true" android:label="Essential · Şifre">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WPc" android:exported="true" android:label="Essential · PC bağlantısı">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WMemento" android:exported="true" android:label="Essential · Memento mori">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
+        </receiver>
+        <receiver android:name=".WSaat2" android:exported="true" android:label="Essential · Saat 2×2">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
+        </receiver>
+        <receiver android:name=".WPil2" android:exported="true" android:label="Essential · Pil 2×2">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
+        </receiver>
+        <receiver android:name=".WidgetTickReceiver" android:exported="false" />
+        <receiver android:name=".WidgetAction" android:exported="false" />
+        <activity android:name=".MementoActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".BackupActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AlarmRingActivity" android:exported="false" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" />
         <service android:name=".AlarmRingService" android:exported="false" android:foregroundServiceType="mediaPlayback" />

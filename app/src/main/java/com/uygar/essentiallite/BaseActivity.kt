@@ -33,6 +33,7 @@ open class BaseActivity : Activity() {
         super.onCreate(savedInstanceState)
         applyBars()
         keepAboveKeyboard()
+        Thread { runCatching { ToolWidgets.publishPreviews(applicationContext) } }.start()
     }
 
     /**

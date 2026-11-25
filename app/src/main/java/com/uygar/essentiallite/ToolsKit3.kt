@@ -299,6 +299,7 @@ class MetronomeActivity : BaseActivity() {
 
     private fun setBpm(v: Int) {
         bpm = v.coerceIn(40, 220)
+        getSharedPreferences("essentiallite_prefs", MODE_PRIVATE).edit().putInt("metro_bpm", bpm).apply()
         render()
     }
 
