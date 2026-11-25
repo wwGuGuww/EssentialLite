@@ -134,7 +134,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     private fun saat() {
         val cal = Calendar.getInstance()
         val city = TimeZone.getDefault().id.substringAfter('/').replace('_', ' ').uppercase(TR)
-        header("SAAT", "$city · ${ToolUi.dateLabel()}")
+        header("CLOCK", "$city · ${ToolUi.dateLabel()}")
         text(ToolUi.p2(cal.get(Calendar.HOUR_OF_DAY).toLong()) + ":" + ToolUi.p2(cal.get(Calendar.MINUTE).toLong()), 18f, 100f, 72f, WHITE, doto)
         strip(60, 154f, cal.get(Calendar.MINUTE), 1.5f)
     }
@@ -142,12 +142,12 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     private fun alarm() {
         val all = AlarmStore.load(ctx).filter { it.on }
         val next = all.minByOrNull { AlarmStore.nextTrigger(it) }
-        header("ALARM", if (all.isEmpty()) "AÇIK ALARM YOK" else "${all.size} AÇIK ALARM")
+        header("ALARM", if (all.isEmpty()) "NO ALARMS ON" else "${all.size} ALARMS ON")
         val nx = AlarmStore.next(ctx)
         text(nx?.first ?: "--:--", 18f, 92f, 60f, WHITE, doto)
-        text(nx?.second ?: "ALARM KUR", 18f, 118f, 10f, GREY, spacing = 0.14f)
+        text(nx?.second ?: "SET AN ALARM", 18f, 118f, 10f, GREY, spacing = 0.14f)
         if (next != null) {
-            val letters = listOf("P", "S", "Ç", "P", "C", "C", "P")
+            val letters = listOf("M", "T", "W", "T", "F", "S", "S")
             for (i in 0..6) text(letters[i], right - (6 - i) * 16f, 72f, 11f, if (next.days[i]) WHITE else 0xFF4A4A4A.toInt(), align = Paint.Align.RIGHT, spacing = 0.1f)
             rr(right - 52f, 84f, right, 110f, 13f, null, RED)
             dot(right - 14f, 97f, 8f, RED)
@@ -156,23 +156,23 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     }
 
     private fun krono() {
-        header("KRONOMETRE", "HAZIR")
+        header("STOPWATCH", "READY")
         text("00:00", 18f, 92f, 56f, WHITE, doto)
         text(".0", 18f + width("00:00", 56f, doto) + 4f, 92f, 30f, GREY, doto)
-        twoPills("SIFIRLA", "BAŞLAT")
+        twoPills("RESET", "START")
     }
 
     private fun sayac() {
-        header("SAYAÇ · ODAK", "TUR 1 / 4")
+        header("TIMER · FOCUS", "ROUND 1 / 4")
         text("25:00", 18f, 92f, 60f, WHITE, doto)
-        text("SONRA 05:00 MOLA", 18f, 118f, 10f, GREY, spacing = 0.14f)
-        pill(right - 122f, right, true, "BAŞLAT", dotRed = true, top = 68f)
+        text("THEN 05:00 BREAK", 18f, 118f, 10f, GREY, spacing = 0.14f)
+        pill(right - 122f, right, true, "START", dotRed = true, top = 68f)
         val pitch = (wDp - 36f) / 40
         for (i in 0 until 40) dot(18f + pitch * (i + 0.5f), 154f, 2f, if (i == 0) RED else EDGE)
     }
 
     private fun hesap() {
-        header("HESAP", "BASİT")
+        header("CALC", "BASIC")
         text("0", right, 68f, 40f, WHITE, doto, align = Paint.Align.RIGHT)
         val keys = listOf(listOf("7", "8", "9", "÷", "AC"), listOf("4", "5", "6", "×", "="))
         val kw = (wDp - 36f - 4 * 6f) / 5
@@ -190,15 +190,15 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     private fun pil() {
         val s = BatteryWatch.snapshot(ctx)
         val health = if (s.fullMah != null && s.designMah != null) (s.fullMah / s.designMah * 100).coerceAtMost(100.0).roundToInt() else null
-        header("PİL", if (s.charging) "ŞARJ OLUYOR" + (s.remainMin?.let { " · $it DK" } ?: "") else (s.remainMin?.let { "${it / 60} SA ${it % 60} DK" } ?: ""))
+        header("BATTERY", if (s.charging) "CHARGING" + (s.remainMin?.let { " · $it MIN" } ?: "") else (s.remainMin?.let { "${it / 60}H ${it % 60}M" } ?: ""))
         text(s.level.toString(), 18f, 98f, 64f, WHITE, doto)
         text("%", 18f + width(s.level.toString(), 64f, doto) + 6f, 98f, 20f, GREY, doto)
         val limitOn = ctx.getSharedPreferences("essentiallite_prefs", Context.MODE_PRIVATE).getBoolean("batt_on", false)
         if (health != null) {
-            text("SAĞLIK", right - width(" $health", 10f, spacing = 0.12f) - 1f, 70f, 10f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
+            text("HEALTH", right - width(" $health", 10f, spacing = 0.12f) - 1f, 70f, 10f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
             text(" $health", right, 70f, 10f, WHITE, align = Paint.Align.RIGHT, spacing = 0.12f)
         }
-        text(if (limitOn) "SINIR %80" else String.format(TR, "%.0f° · %.1f V", s.tempC, s.volt), right, 90f, 10f, if (limitOn) RED else GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
+        text(if (limitOn) "LIMIT 80%" else String.format(TR, "%.0f° · %.1f V", s.tempC, s.volt), right, 90f, 10f, if (limitOn) RED else GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
         cells(s.level, s.charging, 18f, 138f, 154f, 3f)
     }
 
@@ -213,7 +213,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     }
 
     private fun terazi() {
-        header("SU TERAZİSİ", "YÜZEY")
+        header("SPIRIT LEVEL", "SURFACE")
         val pitch = 12.5f
         val x0 = 24f
         val y0 = 44f
@@ -226,35 +226,35 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
             if (dist < 1.3f) { col = if (dist < 0.7f) WHITE else 0xFFB3B3B3.toInt(); rad = if (dist < 0.7f) 4f else 3f }
             if (col != 0) dot(x0 + (cc + 4) * pitch, y0 + (r + 4) * pitch, rad, col)
         }
-        text("0,0°", right, 96f, 52f, WHITE, doto, align = Paint.Align.RIGHT)
-        text("●", right - width("DÜZ ZEMİN", 10f, spacing = 0.14f) - 14f, 118f, 10f, RED)
-        text("DÜZ ZEMİN", right, 118f, 10f, GREY, align = Paint.Align.RIGHT, spacing = 0.14f)
-        pill(right - 130f, right, false, "ÖLÇMEYE BAŞLA", top = 126f)
+        text("0.0°", right, 96f, 52f, WHITE, doto, align = Paint.Align.RIGHT)
+        text("●", right - width("LEVEL", 10f, spacing = 0.14f) - 14f, 118f, 10f, RED)
+        text("LEVEL", right, 118f, 10f, GREY, align = Paint.Align.RIGHT, spacing = 0.14f)
+        pill(right - 130f, right, false, "START MEASURING", top = 126f)
     }
 
     private fun metro() {
         val bpm = ctx.getSharedPreferences("essentiallite_prefs", Context.MODE_PRIVATE).getInt("metro_bpm", 120)
-        header("METRONOM", "4/4 · ${tempo(bpm)}")
+        header("METRONOME", "4/4 · ${tempo(bpm)}")
         text(bpm.toString(), 18f, 98f, 64f, WHITE, doto)
         text("BPM", 18f + width(bpm.toString(), 64f, doto) + 8f, 98f, 10f, GREY, spacing = 0.14f)
         dot(right - 86f, 90f, 7f, RED)
         for (i in 1..3) dot(right - 86f + i * 28f, 92f, 4f, LINE)
         pill(18f, 18f + 84f, false, "TAP")
-        pill(18f + 84f + 8f, right, true, "ÇAL", dotRed = true)
+        pill(18f + 84f + 8f, right, true, "PLAY", dotRed = true)
     }
 
     private fun sifre() {
         val sp = ctx.getSharedPreferences("essentiallite_prefs", Context.MODE_PRIVATE)
         val pass = sp.getString("w_pass", null) ?: PasswordActivity.sample(16).also { sp.edit().putString("w_pass", it).apply() }
-        header("ŞİFRE", "${pass.length} KRK · GÜÇLÜ")
+        header("PASSWORD", "${pass.length} CHARS · STRONG")
         text(pass, 18f, 70f, 23f, WHITE, bold = true, spacing = 0.12f)
         for (i in 0 until 5) rr(18f + i * 22f, 86f, 18f + i * 22f + 18f, 89f, 1.5f, WHITE)
-        twoPills("YENİLE", "KOPYALA")
+        twoPills("REFRESH", "COPY")
     }
 
     private fun pc() {
         val live = Link.live
-        header("PC BAĞLANTISI", if (live && Link.ping > 0) "${Link.ping} MS" else "")
+        header("PC LINK", if (live && Link.ping > 0) "${Link.ping} MS" else "")
         rr(18f, 46f, 34f, 72f, 4f, null, if (live) WHITE else 0xFF4A4A4A.toInt())
         for (i in 0 until 24) {
             val x = 44f + (right - 34f - 44f) * (i + 0.5f) / 24
@@ -263,31 +263,31 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
         rr(right - 34f, 47f, right, 71f, 4f, null, if (live) WHITE else 0xFF4A4A4A.toInt())
         if (live) {
             text("●", 18f, 98f, 10f, RED)
-            text("${Link.pcName.take(14)} · ŞİFRELİ", 32f, 98f, 10f, GREY, spacing = 0.14f)
-        } else text("BAĞLI DEĞİL · QR İLE BAĞLAN", 18f, 98f, 10f, GREY, spacing = 0.14f)
-        twoPills("DOSYA ↗", "KONTROL")
+            text("${Link.pcName.take(14)} · ENCRYPTED", 32f, 98f, 10f, GREY, spacing = 0.14f)
+        } else text("NOT CONNECTED · CONNECT WITH QR", 18f, 98f, 10f, GREY, spacing = 0.14f)
+        twoPills("FILE ↗", "CONTROL")
     }
 
     private fun memento() {
         val s = Memento.state(ctx)
-        header("MEMENTO MORI", s?.let { "%${it.percent} YAŞANDI" } ?: "")
+        header("MEMENTO MORI", s?.let { "${it.percent}% LIVED" } ?: "")
         if (s == null) {
-            text("DOĞUM TARİHİNİ", 18f, 84f, 20f, WHITE, doto)
-            text("GİR", 18f, 112f, 20f, WHITE, doto)
-            text("DOKUN VE BAŞLA", 18f, 140f, 10f, GREY, spacing = 0.14f)
+            text("ENTER YOUR", 18f, 84f, 20f, WHITE, doto)
+            text("BIRTH DATE", 18f, 112f, 20f, WHITE, doto)
+            text("TAP TO START", 18f, 140f, 10f, GREY, spacing = 0.14f)
             return
         }
         text(s.yearsLeft.toString(), 18f, 98f, 64f, WHITE, doto)
-        text("YIL", 18f + width(s.yearsLeft.toString(), 64f, doto) + 8f, 98f, 10f, GREY, spacing = 0.14f)
-        text("${s.left.months} AY · ${s.left.days} GÜN", right, 70f, 10f, WHITE, align = Paint.Align.RIGHT, spacing = 0.12f)
-        text("${Memento.grouped(s.weeksLeft)} HAFTA", right, 90f, 10f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
+        text("YRS", 18f + width(s.yearsLeft.toString(), 64f, doto) + 8f, 98f, 10f, GREY, spacing = 0.14f)
+        text("${s.left.months} MO · ${s.left.days} DAYS", right, 70f, 10f, WHITE, align = Paint.Align.RIGHT, spacing = 0.12f)
+        text("${Memento.grouped(s.weeksLeft)} WEEKS", right, 90f, 10f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
         strip(40, 152f, s.percent * 40 / 100, 2f, EDGE)
     }
 
     private fun saat2() {
         val cal = Calendar.getInstance()
         text("●", 16f, 26f, 10f, RED)
-        text("SAAT", 28f, 26f, 10f, WHITE, bold = true, spacing = 0.16f)
+        text("CLOCK", 28f, 26f, 10f, WHITE, bold = true, spacing = 0.16f)
         text(ToolUi.p2(cal.get(Calendar.HOUR_OF_DAY).toLong()), 16f, 90f, 54f, WHITE, doto)
         text(ToolUi.p2(cal.get(Calendar.MINUTE).toLong()), 16f, 142f, 54f, WHITE, doto)
         text(ToolUi.dateLabel(), wDp - 16f, 160f, 9f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
@@ -296,10 +296,10 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     private fun pil2() {
         val s = BatteryWatch.snapshot(ctx)
         text("●", 16f, 26f, 10f, RED)
-        text("PİL", 28f, 26f, 10f, WHITE, bold = true, spacing = 0.16f)
+        text("BATTERY", 28f, 26f, 10f, WHITE, bold = true, spacing = 0.16f)
         text(s.level.toString(), 16f, 100f, 56f, WHITE, doto)
         text("%", 16f + width(s.level.toString(), 56f, doto) + 4f, 100f, 16f, GREY, doto)
-        if (s.charging) text("ŞARJ", wDp - 16f, 26f, 9f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
+        if (s.charging) text("CHG", wDp - 16f, 26f, 9f, GREY, align = Paint.Align.RIGHT, spacing = 0.12f)
         cells(s.level, s.charging, 16f, 140f, 156f, 2f)
     }
 }
@@ -441,10 +441,10 @@ class WidgetAction : BroadcastReceiver() {
             REGEN -> { sp.edit().putString("w_pass", PasswordActivity.sample(16)).apply(); ToolWidgets.refreshAll(app) }
             COPY -> {
                 val pass = sp.getString("w_pass", null) ?: return
-                val clip = ClipData.newPlainText("ŞİFRE", pass)
+                val clip = ClipData.newPlainText("PASSWORD", pass)
                 if (Build.VERSION.SDK_INT >= 33) clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
                 (app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-                Store.toast(app, "ŞİFRE KOPYALANDI")
+                Store.toast(app, "PASSWORD COPIED")
             }
         }
     }

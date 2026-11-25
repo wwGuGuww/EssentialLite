@@ -63,7 +63,7 @@
         <service
             android:name=".KeyComboService"
             android:exported="false"
-            android:label="Essential Lite hızlı erişim"
+            android:label="Essential Lite quick access"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -137,7 +137,7 @@
         <activity android:name=".MetronomeActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".TimerActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CalcAdvActivity" android:exported="false" android:screenOrientation="portrait" />
-        <receiver android:name=".WSaat" android:exported="true" android:label="Essential · Saat">
+        <receiver android:name=".WSaat" android:exported="true" android:label="Essential · Clock">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
@@ -145,35 +145,35 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WKrono" android:exported="true" android:label="Essential · Kronometre">
+        <receiver android:name=".WKrono" android:exported="true" android:label="Essential · Stopwatch">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WSayac" android:exported="true" android:label="Essential · Sayaç · Odak">
+        <receiver android:name=".WSayac" android:exported="true" android:label="Essential · Timer · Focus">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WHesap" android:exported="true" android:label="Essential · Hesap">
+        <receiver android:name=".WHesap" android:exported="true" android:label="Essential · Calculator">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WPil" android:exported="true" android:label="Essential · Pil">
+        <receiver android:name=".WPil" android:exported="true" android:label="Essential · Battery">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WTerazi" android:exported="true" android:label="Essential · Su terazisi">
+        <receiver android:name=".WTerazi" android:exported="true" android:label="Essential · Spirit level">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WMetro" android:exported="true" android:label="Essential · Metronom">
+        <receiver android:name=".WMetro" android:exported="true" android:label="Essential · Metronome">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WSifre" android:exported="true" android:label="Essential · Şifre">
+        <receiver android:name=".WSifre" android:exported="true" android:label="Essential · Password">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WPc" android:exported="true" android:label="Essential · PC bağlantısı">
+        <receiver android:name=".WPc" android:exported="true" android:label="Essential · PC link">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
@@ -181,11 +181,11 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WSaat2" android:exported="true" android:label="Essential · Saat 2×2">
+        <receiver android:name=".WSaat2" android:exported="true" android:label="Essential · Clock 2×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
         </receiver>
-        <receiver android:name=".WPil2" android:exported="true" android:label="Essential · Pil 2×2">
+        <receiver android:name=".WPil2" android:exported="true" android:label="Essential · Battery 2×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
         </receiver>
@@ -200,10 +200,10 @@
         <activity android:name=".LinkSendActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".LinkControlActivity" android:exported="false" android:screenOrientation="portrait" />
         <service android:name=".LinkService" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Yerel ağda PC ile şifreli bağlantı" />
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Encrypted connection to a PC on the local network" />
         </service>
         <service android:name=".LinkCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
-        <service android:name=".LinkNotif" android:exported="true" android:label="Essential Lite bildirim aktarımı"
+        <service android:name=".LinkNotif" android:exported="true" android:label="Essential Lite notification relay"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

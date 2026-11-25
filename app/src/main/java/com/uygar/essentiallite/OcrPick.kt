@@ -253,8 +253,8 @@ class OcrPick(ctx: Context) : View(ctx) {
             val raw = q.raw
             val openable = Regex("""^(https?://|tel:|mailto:|geo:|sms:|smsto:)""", RegexOption.IGNORE_CASE).containsMatchIn(raw.trim())
             val items = mutableListOf<Pair<String, () -> Unit>>()
-            if (openable) items += "AÇ" to { onQrOpen(raw) }
-            items += "KOPYALA" to { onQrCopy(raw) }
+            if (openable) items += "OPEN" to { onQrOpen(raw) }
+            items += "COPY" to { onQrCopy(raw) }
             bar(c, q.r.left, q.r.top, q.r.bottom, items)
         }
 
@@ -283,8 +283,8 @@ class OcrPick(ctx: Context) : View(ctx) {
                 c.drawCircle(h[0], h[1], 8 * d, handleEdge)
             }
             bar(c, leftAll, topAll, botAll, listOf(
-                "KOPYALA" to { onCopy(selectedText()) },
-                "TÜMÜ" to { s = 0; e = words.size - 1; changed() }
+                "COPY" to { onCopy(selectedText()) },
+                "ALL" to { s = 0; e = words.size - 1; changed() }
             ))
         }
         c.restore()

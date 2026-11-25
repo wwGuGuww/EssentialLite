@@ -119,9 +119,9 @@ class MementoActivity : BaseActivity() {
 
     private fun askBirth() {
         val cur = Memento.birth(this)
-        Sheet.input(this, "DOĞUM TARİHİ", "GG.AA.YYYY", cur?.format(Memento.FMT) ?: "") { v ->
+        Sheet.input(this, "BIRTH DATE", "DD.MM.YYYY", cur?.format(Memento.FMT) ?: "") { v ->
             val d = runCatching { LocalDate.parse(v.trim(), Memento.FMT) }.getOrNull()
-            if (d == null || d.isAfter(LocalDate.now()) || d.year < 1900) Store.toast(this, "TARİH GEÇERSİZ · GG.AA.YYYY")
+            if (d == null || d.isAfter(LocalDate.now()) || d.year < 1900) Store.toast(this, "INVALID DATE · DD.MM.YYYY")
             else { Memento.setBirth(this, d); render(); MementoWidgetRefresh.go(this) }
         }
     }
@@ -131,11 +131,11 @@ class MementoActivity : BaseActivity() {
         col.removeAllViews()
         val s = Memento.state(this)
         if (s == null) {
-            col.addView(Ui.display(this, "HER NOKTA\nBİR HAFTA", 40f).apply { setLineSpacing(0f, 0.9f) })
-            col.addView(Ui.text(this, "Doğum tarihini gir; yaşamından geriye kalan süre nokta nokta görünür. Bilgi yalnızca bu telefonda kalır.", 11f, Ui.GREY).apply {
+            col.addView(Ui.display(this, "EVERY DOT\nIS A WEEK", 40f).apply { setLineSpacing(0f, 0.9f) })
+            col.addView(Ui.text(this, "Enter your birth date; the time left in your life shows up dot by dot. Everything stays on this phone.", 11f, Ui.GREY).apply {
                 letterSpacing = 0.06f; setLineSpacing(0f, 1.45f)
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(18), 0, dp(24)) })
-            col.addView(outlineBtn(this, "DOĞUM TARİHİNİ GİR", true, Ui.WHITE, Ui.WHITE) { askBirth() }, LinearLayout.LayoutParams(MATCH, dp(56)))
+            col.addView(outlineBtn(this, "ENTER BIRTH DATE", true, Ui.WHITE, Ui.WHITE) { askBirth() }, LinearLayout.LayoutParams(MATCH, dp(56)))
             secondsView = null
             return
         }
@@ -143,19 +143,19 @@ class MementoActivity : BaseActivity() {
         baseAt = System.currentTimeMillis()
 
         col.addView(Ui.text(this, "", 10f, Ui.GREY).apply {
-            text = ToolUi.dotText("YAŞAMDAN KALAN"); letterSpacing = 0.18f
+            text = ToolUi.dotText("LIFE REMAINING"); letterSpacing = 0.18f
         })
         col.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
             addView(Ui.display(this@MementoActivity, s.yearsLeft.toString(), 96f))
-            addView(Ui.text(this@MementoActivity, "YIL", 14f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(10), 0, 0, dp(12)) })
+            addView(Ui.text(this@MementoActivity, "YEARS", 14f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(10), 0, 0, dp(12)) })
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(10), 0, 0) })
-        col.addView(Ui.text(this, "${s.left.months} AY · ${s.left.days} GÜN · ${Memento.grouped(s.weeksLeft)} HAFTA", 11f, Ui.WHITE).apply { letterSpacing = 0.14f },
+        col.addView(Ui.text(this, "${s.left.months} MO · ${s.left.days} DAYS · ${Memento.grouped(s.weeksLeft)} WEEKS", 11f, Ui.WHITE).apply { letterSpacing = 0.14f },
             LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(10), 0, 0) })
 
         // Canlı sayaç: her saniye azalır
-        col.addView(Ui.text(this, "KALAN SANİYE", 10f, Ui.GREY).apply { letterSpacing = 0.18f },
+        col.addView(Ui.text(this, "SECONDS LEFT", 10f, Ui.GREY).apply { letterSpacing = 0.18f },
             LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(24), 0, dp(6)) })
         val sec = Ui.display(this, Memento.grouped(s.secondsLeft), 32f, Ui.RED).apply { maxLines = 1 }
         secondsView = sec
@@ -168,13 +168,13 @@ class MementoActivity : BaseActivity() {
         }
         col.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(Ui.text(this@MementoActivity, "YAŞANAN", 10f, Ui.GREY).apply { letterSpacing = 0.16f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(Ui.text(this@MementoActivity, "LIVED", 10f, Ui.GREY).apply { letterSpacing = 0.16f }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(Ui.text(this@MementoActivity, "%${s.percent}", 10f, Ui.WHITE).apply { letterSpacing = 0.14f })
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(24), 0, dp(8)) })
         col.addView(prog, LinearLayout.LayoutParams(MATCH, dp(4)))
 
         // Hayat takvimi
-        col.addView(Ui.text(this, "", 10f, Ui.GREY).apply { text = ToolUi.dotText("HAYAT TAKVİMİ · HER NOKTA 1 HAFTA"); letterSpacing = 0.14f },
+        col.addView(Ui.text(this, "", 10f, Ui.GREY).apply { text = ToolUi.dotText("LIFE CALENDAR · EACH DOT 1 WEEK"); letterSpacing = 0.14f },
             LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(28), 0, dp(12)) })
         col.addView(LifeGrid(this, s.life, s.weeksLived), LinearLayout.LayoutParams(MATCH, WRAP))
 
@@ -198,12 +198,12 @@ class MementoActivity : BaseActivity() {
             }, LinearLayout.LayoutParams(WRAP, dp(44)))
         }
         col.addView(View(this).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(MATCH, 1).apply { setMargins(0, dp(28), 0, 0) })
-        col.addView(row("DOĞUM TARİHİ", s.birth.format(Memento.FMT), "DEĞİŞTİR") { askBirth() }, LinearLayout.LayoutParams(MATCH, WRAP))
+        col.addView(row("BIRTH DATE", s.birth.format(Memento.FMT), "CHANGE") { askBirth() }, LinearLayout.LayoutParams(MATCH, WRAP))
         col.addView(View(this).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(MATCH, 1))
-        col.addView(row("ÖMÜR BEKLENTİSİ", "${s.life} YIL", "+5 YIL") {
+        col.addView(row("LIFE EXPECTANCY", "${s.life} YEARS", "+5 YEARS") {
             Memento.setLife(this, if (s.life >= 100) 60 else s.life + 5); render(); MementoWidgetRefresh.go(this)
         }, LinearLayout.LayoutParams(MATCH, WRAP))
-        col.addView(Ui.text(this, "Bu yalnızca bir tahmin. Gerçek süre bilinmez; bu sayaç sadece bugünü hatırlatmak için.", 10f, Ui.GREY).apply {
+        col.addView(Ui.text(this, "This is only an estimate. The real time is unknown; this counter is just a reminder to use today.", 10f, Ui.GREY).apply {
             letterSpacing = 0.06f; setLineSpacing(0f, 1.4f)
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(14), 0, dp(24)) })
         h.removeCallbacks(tick); h.post(tick)
