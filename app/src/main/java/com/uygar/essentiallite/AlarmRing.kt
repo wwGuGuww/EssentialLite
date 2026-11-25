@@ -209,6 +209,8 @@ class AlarmRingService : Service() {
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         else startForeground(NOTE, n)
+        // Telefon kullanılırken Android tam ekran bildirimi küçük bildirime çevirir; alarm ekranı yine de açılsın.
+        runCatching { startActivity(ring) }
 
         // Ses: seçilen alarm sesi, yoksa telefonun varsayılan alarm sesi.
         ringtone?.stop()
@@ -275,6 +277,12 @@ class AlarmRingActivity : Activity() {
             addView(Ui.text(this@AlarmRingActivity, label, 12f, Ui.GREY).apply { letterSpacing = 0.18f },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(12), 0, 0) })
             addView(android.view.View(this@AlarmRingActivity), LinearLayout.LayoutParams(1, 0, 1f))
+            addView(outlineBtn(this@AlarmRingActivity, "ERTELE · 5 DK", false, Ui.LINE, Ui.GREY) {
+                AlarmStore.snooze(this@AlarmRingActivity, id, m, label, 5)
+                sendBroadcast(Intent(this@AlarmRingActivity, AlarmDismissReceiver::class.java).putExtra("id", id))
+                Store.toast(this@AlarmRingActivity, "5 DK SONRA TEKRAR")
+                finish()
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { setMargins(0, 0, 0, dp(12)) })
             addView(outlineBtn(this@AlarmRingActivity, "KAPAT", true, Ui.WHITE, Ui.WHITE) {
                 sendBroadcast(Intent(this@AlarmRingActivity, AlarmDismissReceiver::class.java).putExtra("id", id))
                 finish()

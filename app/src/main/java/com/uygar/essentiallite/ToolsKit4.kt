@@ -126,6 +126,20 @@ object AlarmStore {
 
     fun cancelFollowUps(ctx: Context, id: Long) = cancelCodes(ctx, id, 1..5)
 
+    /** Çalan alarmı [minutes] dakika sonraya ertelenmiş tek seferlik bir alarmla yeniden kurar (kayıtlı alarmı değiştirmez). */
+    fun snooze(ctx: Context, id: Long, m: Int, label: String, minutes: Int) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = PendingIntent.getBroadcast(
+            ctx, code(id, 9),
+            Intent(ctx, AlarmReceiver::class.java).putExtra("id", id).putExtra("k", 9).putExtra("m", m).putExtra("label", label),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val show = PendingIntent.getActivity(ctx, 7003, Intent(ctx, AlarmActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val at = System.currentTimeMillis() + minutes * 60_000L
+        try { am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), intent) }
+        catch (e: SecurityException) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent) }
+    }
+
     fun channel(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

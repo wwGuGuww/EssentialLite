@@ -291,6 +291,13 @@ class KeyComboService : AccessibilityService() {
                     pick?.clearSelection()
                 }
             }
+            onQr = { raw -> updateQrPill(raw) }
+            onQrOpen = { raw -> hidePanel(); openQr(raw) }
+            onQrCopy = { raw ->
+                (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("EL", raw))
+                Store.toast(this@KeyComboService, "KOPYALANDI")
+            }
         }
         wm().addView(pk, ov(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             Gravity.TOP or Gravity.START, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -441,7 +448,7 @@ class KeyComboService : AccessibilityService() {
                 isClickable = true
                 setOnClickListener {
                     val p = pick ?: return@setOnClickListener
-                    val t = p.selectedText()
+                    val t = p.selectedQr ?: p.selectedText()
                     if (t.isNotEmpty()) {
                         (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                             .setPrimaryClip(android.content.ClipData.newPlainText("EL", t))
@@ -999,16 +1006,34 @@ class KeyComboService : AccessibilityService() {
             v.setTextColor(Ui.WHITE)
             v.visibility = View.VISIBLE
         } else if (p != null && p.lineCount > 0) {
-            v.text = "KELİMEYE DOKUN · UÇLARINDAN GENİŞLET"
+            v.text = if (p.hasQr) "KELİMEYE YA DA QR'A DOKUN" else "KELİMEYE DOKUN · UÇLARINDAN GENİŞLET"
             v.setTextColor(Ui.GREY)
             v.visibility = View.VISIBLE
         } else v.visibility = View.GONE
+    }
+
+    /** QR seçilince paneldeki satır içeriği gösterir (tek satır); seçim kalkınca kelime ipucuna döner. */
+    private fun updateQrPill(raw: String?) {
+        val v = panelOcr ?: return
+        if (panel == null) return
+        if (raw == null) { updateSelectionPill(0); return }
+        v.maxLines = 1
+        v.ellipsize = android.text.TextUtils.TruncateAt.END
+        v.text = "● QR · " + raw.replace("\n", " ").take(60)
+        v.setTextColor(Ui.WHITE)
+        v.visibility = View.VISIBLE
+    }
+
+    private fun openQr(raw: String) {
+        val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(raw.trim())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(i) }.onFailure { Store.toast(this, "AÇILAMADI") }
     }
 
     /** Panel açıldığı andaki ekran görüntüsündeki yazıyı satır satır, ekrandaki konumlarıyla okur (cihazda, ağ yok). */
     private fun readPanelText(bmp: Bitmap) {
         val dm = resources.displayMetrics
         Thread {
+            var qrFound: List<OcrPick.Qr> = emptyList()
             val found: List<OcrPick.Word> = try {
                 val big = maxOf(bmp.width, bmp.height)
                 val scaled = if (big > 2600) Bitmap.createScaledBitmap(bmp, bmp.width * 2600 / big, bmp.height * 2600 / big, true) else bmp
@@ -1018,19 +1043,36 @@ class KeyComboService : AccessibilityService() {
                 try {
                     val res = com.google.android.gms.tasks.Tasks.await(rec.process(com.google.mlkit.vision.common.InputImage.fromBitmap(scaled, 0)), 20, java.util.concurrent.TimeUnit.SECONDS)
                     // Kelime kelime: her kelime kendi kutusuyla, hangi satırda olduğu bilgisiyle.
-                    res.textBlocks.flatMap { it.lines }.flatMapIndexed { li, l ->
+                    val words = res.textBlocks.flatMap { it.lines }.flatMapIndexed { li, l ->
                         l.elements.mapNotNull { el ->
                             val b = el.boundingBox ?: return@mapNotNull null
                             if (el.text.isBlank()) null
                             else OcrPick.Word(el.text, android.graphics.RectF(b.left * sx, b.top * sy, b.right * sx, b.bottom * sy), li)
                         }
                     }
+                    // QR kodlar da aynı görüntüden cihazda okunur (ağ gerekmez).
+                    qrFound = try {
+                        val opts = com.google.mlkit.vision.barcode.BarcodeScannerOptions.Builder()
+                            .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE).build()
+                        val sc = com.google.mlkit.vision.barcode.BarcodeScanning.getClient(opts)
+                        try {
+                            com.google.android.gms.tasks.Tasks.await(sc.process(com.google.mlkit.vision.common.InputImage.fromBitmap(scaled, 0)), 15, java.util.concurrent.TimeUnit.SECONDS)
+                                .mapNotNull { bc ->
+                                    val b = bc.boundingBox ?: return@mapNotNull null
+                                    val raw = bc.rawValue ?: return@mapNotNull null
+                                    OcrPick.Qr(raw, android.graphics.RectF(b.left * sx, b.top * sy, b.right * sx, b.bottom * sy))
+                                }
+                        } finally { sc.close() }
+                    } catch (e: Throwable) { emptyList() }
+                    words
                 } finally { rec.close(); if (scaled !== bmp) scaled.recycle(); bmp.recycle() }
             } catch (e: Throwable) { emptyList() }
+            val qrs = qrFound
             main.post {
                 val p = pick
-                if (panel != null && p != null && found.isNotEmpty()) {
+                if (panel != null && p != null && (found.isNotEmpty() || qrs.isNotEmpty())) {
                     p.setWords(found)
+                    p.setQrs(qrs)
                     p.visibility = View.VISIBLE
                     updateSelectionPill(0)
                 }
