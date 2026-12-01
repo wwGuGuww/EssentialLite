@@ -54,7 +54,7 @@ object AppLock {
         if (Build.VERSION.SDK_INT < 30) { onOk(); return }
         try {
             val prompt = BiometricPrompt.Builder(activity)
-                .setTitle("ESSENTIAL LITE")
+                .setTitle("DOTMATTER")
                 .setAllowedAuthenticators(AUTH)
                 .build()
             prompt.authenticate(CancellationSignal(), activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {

@@ -2,19 +2,35 @@ package com.uygar.essentiallite
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import rikka.shizuku.Shizuku
 import java.io.File
 
 object Shot {
-    fun ready(): Boolean =
+    /** Shizuku is running and allowed. Optional: only shell features (dimming, volume key replay) require it. */
+    fun shizuku(): Boolean =
         Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+
+    /** The accessibility service can take screenshots by itself (Android 11+). */
+    private fun accessibility(): Boolean = Build.VERSION.SDK_INT >= 30 && KeyComboService.instance != null
+
+    /** A screenshot can be taken, through either route. */
+    fun ready(): Boolean = shizuku() || accessibility()
 
     /**
      * Ekran görüntüsünü alıp kaydeder ve kaydedilen dosyayı döndürür (hata: null).
      * [source]: ön plandaki uygulamanın paket adı. Arka planda çağrılmalı.
      */
     fun capture(ctx: Context, source: String? = null): File? {
-        if (!ready()) return null
+        if (!shizuku()) {
+            val bmp = grab() ?: return null
+            val file = Store.newFile(ctx, "png")
+            write(ctx, bmp, file, source)
+            bmp.recycle()
+            val app = ctx.applicationContext
+            Thread { Ocr.afterSave(app, file) }.start()
+            return file
+        }
         val m = Shizuku::class.java.getDeclaredMethod(
             "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java
         )
@@ -40,7 +56,7 @@ object Shot {
      * (genişlik, yükseklik, biçim[, renk uzayı]); biçim RGBA_8888 değilse null döner.
      */
     fun grab(): android.graphics.Bitmap? {
-        if (!ready()) return null
+        if (!shizuku()) return if (Build.VERSION.SDK_INT >= 30) KeyComboService.instance?.screenshot() else null
         val m = Shizuku::class.java.getDeclaredMethod(
             "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java
         )
@@ -69,7 +85,7 @@ object Shot {
 
     /** Eski çağrı noktaları (widget, uygulama düğmesi) için mesaj döndüren sarmalayıcı. */
     fun take(ctx: Context, source: String? = null): String {
-        if (!ready()) return "SHIZUKU NOT READY"
-        return if (capture(ctx, source) != null) "SCREEN SAVED" else "COULDN'T CAPTURE SCREEN"
+        if (!ready()) return if (Build.VERSION.SDK_INT >= 30) T("TURN ON ACCESSIBILITY", "ERİŞİLEBİLİRLİĞİ AÇ") else T("SHIZUKU NOT READY", "SHIZUKU HAZIR DEĞİL")
+        return if (capture(ctx, source) != null) T("SCREEN SAVED", "EKRAN KAYDEDİLDİ") else T("COULDN'T CAPTURE SCREEN", "EKRAN YAKALANAMADI")
     }
 }

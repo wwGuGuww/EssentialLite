@@ -42,7 +42,7 @@ object PdfExport {
         val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); textSize = 12f }
         var y = M.toFloat()
 
-        c.drawText("${e.kind}  ·  ${Store.stamp(e.time)}${e.sourceLabel?.let { "  ·  $it" } ?: ""}", M.toFloat(), y, meta)
+        c.drawText("${Store.kindLabel(e.kind)}  ·  ${Store.stamp(e.time)}${e.sourceLabel?.let { "  ·  $it" } ?: ""}", M.toFloat(), y, meta)
         y += 22f
 
         if (e.title.isNotBlank()) {

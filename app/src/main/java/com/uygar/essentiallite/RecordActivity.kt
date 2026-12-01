@@ -88,15 +88,15 @@ class RecordActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(Ui.text(this@RecordActivity, "‹", 18f).apply {
-                contentDescription = "Back"
+                contentDescription = T("Back", "Geri")
                 setPadding(0, 0, dp(14), 0)
                 setOnClickListener { finish() }
             })
-            addView(Ui.kindLabel(this@RecordActivity, "VOICE"),
+            addView(Ui.kindLabel(this@RecordActivity, T("VOICE", "SES")),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
 
-        label = Ui.text(this, "READY", 11f, Ui.GREY, bold = true).apply {
+        label = Ui.text(this, T("READY", "HAZIR"), 11f, Ui.GREY, bold = true).apply {
             letterSpacing = 0.2f
             gravity = Gravity.CENTER
         }
@@ -159,7 +159,7 @@ class RecordActivity : BaseActivity() {
             if (rec) cornerRadius = dp(6).toFloat()
             setColor(Ui.RED)
         }
-        hint.text = if (rec) "■ STOP" else "● SAVE"
+        hint.text = if (rec) T("■ STOP", "■ DURDUR") else T("● SAVE", "● KAYDET")
     }
 
     /** Kayıt sırasında her kare yeni bir seviye deseni çizer; kayıt yokken sönük. */
@@ -208,7 +208,7 @@ class RecordActivity : BaseActivity() {
         out = f
         startedAt = System.currentTimeMillis()
         tick = 0
-        label.text = Ui.withDot("RECORDING", Ui.RED)
+        label.text = Ui.withDot(T("RECORDING", "KAYDEDİLİYOR"), Ui.RED)
         label.setTextColor(Ui.RED)
         refreshButton()
         handler.post(frame)
@@ -226,7 +226,7 @@ class RecordActivity : BaseActivity() {
         paintField()
         refreshButton()
         val saved = out?.exists() == true
-        Store.toast(this, if (saved) "VOICE MEMO SAVED" else "RECORDING TOO SHORT")
+        Store.toast(this, if (saved) T("VOICE MEMO SAVED", "SES NOTU KAYDEDİLDİ") else T("RECORDING TOO SHORT", "KAYIT ÇOK KISA"))
         if (saved) {
             val app = applicationContext
             Thread { CaptureWidget.refreshAll(app) }.start()
@@ -242,6 +242,6 @@ class RecordActivity : BaseActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         if (requestCode == 1 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) start()
-        else Store.toast(this, "MICROPHONE PERMISSION NEEDED")
+        else Store.toast(this, T("MICROPHONE PERMISSION NEEDED", "MİKROFON İZNİ GEREKLİ"))
     }
 }

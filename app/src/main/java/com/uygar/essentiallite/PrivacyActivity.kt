@@ -12,14 +12,14 @@ class PrivacyActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sections = listOf(
-            "WHAT GEMINI RECEIVES" to "Sent only when you ask. The key is stored encrypted on the device.",
-            "SUMMARY" to "The text of the note you pick, when you tap SEND.",
-            "AI TAGS (IF ENABLED)" to "Text read on device from the screenshot. The image itself isn't sent. At most 30 requests a day.",
-            "NEVER LEAVES DEVICE" to "Images, voice memos, the archive (hidden section) and the on-device text recognition used for OCR.",
-            "GOOGLE'S FREE TIER" to "On the free tier, Google may use the data sent to improve its products. Avoid sending sensitive information.",
-            "KEEP" to "Settings > DELETE ALL DATA removes the archive and records from the device."
+            T("WHAT GEMINI RECEIVES", "GEMINI NE ALIR") to T("Sent only when you ask. The key is stored encrypted on the device.", "Yalnızca sen istediğinde gönderilir. Anahtar cihazda şifreli saklanır."),
+            T("SUMMARY", "ÖZET") to T("The text of the note you pick, when you tap SEND.", "GÖNDER'e dokunduğunda seçtiğin notun metni."),
+            T("AI TAGS (IF ENABLED)", "YZ ETİKETLERİ (AÇIKSA)") to T("Text read on device from the screenshot. The image itself isn't sent. At most 30 requests a day.", "Ekran görüntüsünden cihazda okunan metin. Görselin kendisi gönderilmez. Günde en fazla 30 istek."),
+            T("NEVER LEAVES DEVICE", "CİHAZDAN ÇIKMAZ") to T("Images, voice memos, the archive (hidden section) and the on-device text recognition used for OCR.", "Görseller, ses notları, arşiv (gizli bölüm) ve OCR için kullanılan cihazdaki metin tanıma."),
+            T("GOOGLE'S FREE TIER", "GOOGLE ÜCRETSİZ KATMAN") to T("On the free tier, Google may use the data sent to improve its products. Avoid sending sensitive information.", "Ücretsiz katmanda Google gönderilen veriyi ürünlerini geliştirmek için kullanabilir. Hassas bilgi göndermekten kaçın."),
+            T("KEEP", "SAKLAMA") to T("Settings > DELETE ALL DATA removes the archive and records from the device.", "Ayarlar > TÜM VERİLERİ SİL arşivi ve kayıtları cihazdan kaldırır.")
         )
-        val header = Ui.kindLabel(this, "PRIVACY")
+        val header = Ui.kindLabel(this, T("PRIVACY", "GİZLİLİK"))
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(44), dp(20), dp(32))

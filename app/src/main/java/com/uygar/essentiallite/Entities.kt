@@ -12,7 +12,9 @@ import android.provider.CalendarContract
  * Hepsi telefonda, regex ile çalışır; ağ gerektirmez. Dokununca ilgili uygulama açılır ya da metin kopyalanır.
  */
 object Entities {
-    enum class Kind(val label: String) { PHONE("CALL"), IBAN("COPY"), DATE("CALENDAR"), TRACK("COPY"), URL("OPEN"), MAIL("EMAIL"), PLACE("MAP") }
+    enum class Kind { PHONE, IBAN, DATE, TRACK, URL, MAIL, PLACE;
+        val label: String get() = when (this) { PHONE -> T("CALL", "ARA"); IBAN -> T("COPY", "KOPYALA"); DATE -> T("CALENDAR", "TAKVİM"); TRACK -> T("COPY", "KOPYALA"); URL -> T("OPEN", "AÇ"); MAIL -> T("EMAIL", "E-POSTA"); PLACE -> T("MAP", "HARİTA") }
+    }
 
     data class Found(val kind: Kind, val text: String, val chip: String)
 
@@ -29,29 +31,29 @@ object Entities {
         if (text.isBlank()) return emptyList()
         val out = mutableListOf<Found>()
         phone.findAll(text).map { it.value.trim() }.distinct().take(2).forEach {
-            out += Found(Kind.PHONE, it.replace(Regex("""[^\d+]"""), ""), "CALL · ${it.take(14)}")
+            out += Found(Kind.PHONE, it.replace(Regex("""[^\d+]"""), ""), T("CALL · ${it.take(14)}", "ARA · ${it.take(14)}"))
         }
         iban.findAll(text).map { it.value.replace(" ", "") }.distinct().take(2).forEach {
-            out += Found(Kind.IBAN, it, "COPY IBAN")
+            out += Found(Kind.IBAN, it, T("COPY IBAN", "IBAN KOPYALA"))
         }
         date.findAll(text).distinct().take(2).forEach { m ->
-            out += Found(Kind.DATE, m.value, "ADD TO CALENDAR · ${m.value}")
+            out += Found(Kind.DATE, m.value, T("ADD TO CALENDAR · ${m.value}", "TAKVİME EKLE · ${m.value}"))
         }
         // Takip numarası: yalnızca "kargo/takip/sipariş" geçen metinlerde ara; rastgele uzun sayıları yakalamaz.
         if (Regex("""(?i)kargo|takip|sipariş|gönderi|tracking|shipment|parcel|delivery|order""").containsMatchIn(text)) {
             track.findAll(text).map { it.value }.distinct().take(2).forEach {
-                out += Found(Kind.TRACK, it, "TRACKING · COPY")
+                out += Found(Kind.TRACK, it, T("TRACKING · COPY", "TAKİP · KOPYALA"))
             }
         }
         url.findAll(text).map { it.value.trimEnd('.', ',') }.distinct().take(2).forEach {
-            out += Found(Kind.URL, it, "OPEN · ${it.take(22)}")
+            out += Found(Kind.URL, it, T("OPEN · ${it.take(22)}", "AÇ · ${it.take(22)}"))
         }
         mail.findAll(text).map { it.value }.distinct().take(1).forEach {
-            out += Found(Kind.MAIL, it, "EMAIL · $it")
+            out += Found(Kind.MAIL, it, T("EMAIL · $it", "E-POSTA · $it"))
         }
         if (place.containsMatchIn(text)) {
             val line = text.lineSequence().firstOrNull { place.containsMatchIn(it) }?.trim().orEmpty()
-            if (line.isNotEmpty()) out += Found(Kind.PLACE, line, "OPEN IN MAPS")
+            if (line.isNotEmpty()) out += Found(Kind.PLACE, line, T("OPEN IN MAPS", "HARİTADA AÇ"))
         }
         return out.take(6)
     }
@@ -70,7 +72,7 @@ object Entities {
 
     private fun copy(ctx: Context, s: String) {
         (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("EL", s))
-        Store.toast(ctx, "COPIED")
+        Store.toast(ctx, T("COPIED", "KOPYALANDI"))
     }
 
     private fun calendar(ctx: Context, d: String) {
@@ -81,7 +83,7 @@ object Entities {
         }
         ctx.startActivity(Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, cal.timeInMillis)
-            .putExtra(CalendarContract.Events.TITLE, "Essential Lite note")
+            .putExtra(CalendarContract.Events.TITLE, T("Dotmatter note", "Dotmatter notu"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

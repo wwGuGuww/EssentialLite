@@ -170,7 +170,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             // Gizli giriş: başlığa 4 sn içinde 7 kez dokununca gizli bölüm kapısı açılır. Hiçbir ipucu göstermez.
             addView(Ui.brand(this@MainActivity).apply { setOnClickListener { secretTap() } },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Ui.text(this@MainActivity, "SETTING", 11f, Ui.GREY).apply {
+            addView(Ui.text(this@MainActivity, T("SETTINGS", "AYARLAR"), 11f, Ui.GREY).apply {
                 letterSpacing = 0.14f
                 setPadding(dp(8), dp(8), dp(16), dp(8))
                 setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
@@ -185,9 +185,9 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         strip = StripView(this)
         val stripLabels = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(Ui.text(this@MainActivity, "LAST 30 DAYS", 10f, Ui.GREY).apply { letterSpacing = 0.16f },
+            addView(Ui.text(this@MainActivity, T("LAST 30 DAYS", "SON 30 GÜN"), 10f, Ui.GREY).apply { letterSpacing = 0.16f },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Ui.text(this@MainActivity, "● TODAY", 10f, Ui.RED).apply { letterSpacing = 0.16f })
+            addView(Ui.text(this@MainActivity, T("● TODAY", "● BUGÜN"), 10f, Ui.RED).apply { letterSpacing = 0.16f })
         }
         val summary = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -198,7 +198,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
 
         chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         search = EditText(this).apply {
-            hint = "SEARCH: text, date, type"
+            hint = T("SEARCH: text, date, type", "ARA: metin, tarih, tür")
             setHintTextColor(Ui.DIM)
             setTextColor(Ui.WHITE)
             typeface = Typeface.MONOSPACE
@@ -214,7 +214,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         }
         val searchBtn = FrameLayout(this).apply {
             background = Ui.rounded(this@MainActivity, Ui.SURFACE, 22f, Ui.BORDER)
-            contentDescription = "Search"
+            contentDescription = T("Search", "Ara")
             addView(DotIcon(this@MainActivity, Ui.ICON_SEARCH, Ui.WHITE, 27), FrameLayout.LayoutParams(dp(27), dp(27), Gravity.CENTER))
             Ui.pressAnim(this)
             setOnClickListener { openSearch() }
@@ -230,7 +230,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             addView(search, LinearLayout.LayoutParams(0, dp(44), 1f))
-            addView(Ui.text(this@MainActivity, "CANCEL", 11f, Ui.GREY2, bold = true).apply {
+            addView(Ui.text(this@MainActivity, T("CANCEL", "İPTAL"), 11f, Ui.GREY2, bold = true).apply {
                 letterSpacing = 0.14f
                 gravity = Gravity.CENTER
                 setPadding(dp(14), 0, dp(4), 0)
@@ -276,11 +276,11 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, fdp(40f)) }
             }
-            addView(dockItem("SCREEN", Ui.ICON_SHOT) { takeShot() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(dockItem(T("SCREEN", "EKRAN"), Ui.ICON_SHOT) { takeShot() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             addView(View(this@MainActivity).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT))
-            addView(dockItem("NOTE", Ui.ICON_NOTE) { startActivity(Intent(this@MainActivity, NoteActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(dockItem(T("NOTE", "NOT"), Ui.ICON_NOTE) { startActivity(Intent(this@MainActivity, NoteActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             addView(View(this@MainActivity).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT))
-            addView(dockItem("VOICE", Ui.ICON_WAVE) { startActivity(Intent(this@MainActivity, RecordActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(dockItem(T("VOICE", "SES"), Ui.ICON_WAVE) { startActivity(Intent(this@MainActivity, RecordActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         }
 
         scroll = object : ScrollView(this) {
@@ -307,7 +307,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
 
         Shizuku.addRequestPermissionResultListener(this)
         refreshStatus()
-        if (Shizuku.pingBinder() && !Shot.ready()) Shizuku.requestPermission(0)
+        if (Shizuku.pingBinder() && !Shot.shizuku()) Shizuku.requestPermission(0)
     }
 
     private fun dockItem(label: String, icon: List<String>, onClick: () -> Unit) = LinearLayout(this).apply {
@@ -352,16 +352,17 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
 
     private fun refreshStatus() {
         status.text = when {
-            !Shizuku.pingBinder() -> "SHIZUKU OFF"
-            Shot.ready() -> "READY"
-            else -> "WAITING FOR PERMISSION"
+            Shot.ready() -> T("READY", "HAZIR")
+            android.os.Build.VERSION.SDK_INT >= 30 -> T("ACCESSIBILITY OFF", "ERİŞİLEBİLİRLİK KAPALI")
+            !Shizuku.pingBinder() -> T("SHIZUKU OFF", "SHIZUKU KAPALI")
+            else -> T("WAITING FOR PERMISSION", "İZİN BEKLENİYOR")
         }
     }
 
     private fun takeShot() {
         Ui.flashActivity(this)
         Thread {
-            val msg = try { Shot.take(this) } catch (e: Throwable) { "ERROR" }
+            val msg = try { Shot.take(this) } catch (e: Throwable) { T("ERROR", "HATA") }
             runOnUiThread { Store.toast(this, msg); renderList(false) }
         }.start()
     }
@@ -409,8 +410,8 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                     scaleY = scaleX
                 }
                 addView(dot, LinearLayout.LayoutParams(dp(5), dp(5)).apply { setMargins(0, 0, dp(6), 0) })
-                addView(Ui.text(this@MainActivity, k, 12f, if (selected) Ui.WHITE else Ui.GREY, bold = true).apply { letterSpacing = 0.14f })
-                contentDescription = k
+                addView(Ui.text(this@MainActivity, if (k == Store.ALL) T("ALL", "TÜMÜ") else Store.kindLabel(k), 12f, if (selected) Ui.WHITE else Ui.GREY, bold = true).apply { letterSpacing = 0.14f })
+                contentDescription = if (k == Store.ALL) T("ALL", "TÜMÜ") else Store.kindLabel(k)
                 setOnClickListener {
                     if (filter != k) {
                         filter = k
@@ -438,7 +439,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             val n = all.count { it.kind == k || (k == "SCREEN" && it.kind == "IMAGE") }
             col.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(Ui.text(this@MainActivity, k, 11f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(dp(56), LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(Ui.text(this@MainActivity, Store.kindLabel(k), 11f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(dp(56), LinearLayout.LayoutParams.WRAP_CONTENT))
                 addView(Ui.text(this@MainActivity, n.toString().padStart(3, '0'), 11f, if (all.isEmpty()) Ui.GREY else Ui.WHITE).apply {
                     letterSpacing = 0.14f
                     gravity = Gravity.END
@@ -495,10 +496,10 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(0, dp(48), 0, dp(48))
-                addView(Ui.text(this@MainActivity, if (filtered) "No records match this search." else "No records.", 13f, Ui.GREY2).apply {
+                addView(Ui.text(this@MainActivity, if (filtered) T("No records match this search.", "Bu aramayla eşleşen kayıt yok.") else T("No records.", "Kayıt yok."), 13f, Ui.GREY2).apply {
                     gravity = Gravity.CENTER
                 })
-                if (filtered) addView(Ui.text(this@MainActivity, "CLEAR FILTERS", 10f, Ui.WHITE, bold = true).apply {
+                if (filtered) addView(Ui.text(this@MainActivity, T("CLEAR FILTERS", "FİLTRELERİ TEMİZLE"), 10f, Ui.WHITE, bold = true).apply {
                     letterSpacing = 0.16f
                     gravity = Gravity.CENTER
                     background = Ui.rounded(this@MainActivity, Color.TRANSPARENT, 20f, Ui.LINE)
@@ -523,7 +524,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         val visible = items.take(showLimit)
         val pinned = visible.filter { it.pinned }
         if (pinned.isNotEmpty()) {
-            list.addView(sectionHeader("PINNED", pinned.size))
+            list.addView(sectionHeader(T("PINNED", "SABİTLENEN"), pinned.size))
             pinned.forEach { addCard(it) }
         }
         val groups = visible.filter { !it.pinned }.groupBy { Store.dayKey(it.time) }
@@ -532,7 +533,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             group.forEach { addCard(it) }
         }
         if (items.size > showLimit) {
-            list.addView(Ui.pill(this, "MORE · ${items.size - showLimit}") {
+            list.addView(Ui.pill(this, T("MORE · ${items.size - showLimit}", "DAHA · ${items.size - showLimit}")) {
                 showLimit += 40
                 renderList(false)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -587,7 +588,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         Thread {
             val ok = Vault.moveIn(this, e)
             runOnUiThread {
-                Store.toast(this, if (ok) "MOVED" else "NOT MOVED (HAS A NOTE OR ATTACHMENT)")
+                Store.toast(this, if (ok) T("MOVED", "TAŞINDI") else T("NOT MOVED (HAS A NOTE OR ATTACHMENT)", "TAŞINMADI (NOTU YA DA EKİ VAR)"))
                 cardGen++
                 renderList(false)
             }
@@ -611,7 +612,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     private fun toggleReminder(e: Entry) {
         if (e.remind > System.currentTimeMillis()) {
             Reminders.cancel(this, e.file)
-            Store.toast(this, "REMINDER REMOVED")
+            Store.toast(this, T("REMINDER REMOVED", "HATIRLATICI KALDIRILDI"))
             cardGen++
             renderList(false)
             return
@@ -623,7 +624,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     }
 
     private fun editTags(e: Entry) {
-        showInput("TAGS", "work, invoice, idea", e.tags.joinToString(", ")) { raw ->
+        showInput(T("TAGS", "ETİKETLER"), T("work, invoice, idea", "iş, fatura, fikir"), e.tags.joinToString(", ")) { raw ->
             Info.update(e.file) { it.copy(tags = Info.parseTags(raw)) }
             cardGen++
             renderList(false)
@@ -642,10 +643,10 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 orientation = LinearLayout.VERTICAL
                 background = Ui.rounded(this@MainActivity, Ui.SURFACE, 24f, Ui.BORDER)
                 setPadding(dp(18), dp(16), dp(18), dp(16))
-                addView(Ui.kindLabel(this@MainActivity, "WAITING FOR PERMISSION"))
-                addView(Ui.text(this@MainActivity, "Voice memos need microphone permission.", 12f, Ui.GREY2)
+                addView(Ui.kindLabel(this@MainActivity, T("WAITING FOR PERMISSION", "İZİN BEKLENİYOR")))
+                addView(Ui.text(this@MainActivity, T("Voice memos need microphone permission.", "Ses notları için mikrofon izni gerekir."), 12f, Ui.GREY2)
                     .apply { setPadding(0, dp(8), 0, dp(12)) })
-                addView(Ui.pill(this@MainActivity, "ALLOW") {
+                addView(Ui.pill(this@MainActivity, T("ALLOW", "İZİN VER")) {
                     requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 2)
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -673,11 +674,11 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 start()
             }
         }
-        addView(Ui.text(this@MainActivity, "No records yet.", 15f, Ui.WHITE, bold = true).apply {
+        addView(Ui.text(this@MainActivity, T("No records yet.", "Henüz kayıt yok."), 15f, Ui.WHITE, bold = true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(24), 0, dp(8))
         })
-        addView(Ui.text(this@MainActivity, "Make your first capture below.", 12f, Ui.GREY).apply { gravity = Gravity.CENTER })
+        addView(Ui.text(this@MainActivity, T("Make your first capture below.", "İlk kaydını aşağıdan yap."), 12f, Ui.GREY).apply { gravity = Gravity.CENTER })
     }
 
     private fun dayHeader(t: Long, count: Int) = LinearLayout(this).apply {
@@ -686,8 +687,8 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         setPadding(0, dp(14), 0, dp(12))
         val key = Store.dayKey(t)
         val name = when (key) {
-            Store.dayKey(System.currentTimeMillis()) -> "TODAY"
-            Store.dayKey(System.currentTimeMillis() - 86_400_000L) -> "YESTERDAY"
+            Store.dayKey(System.currentTimeMillis()) -> T("TODAY", "BUGÜN")
+            Store.dayKey(System.currentTimeMillis() - 86_400_000L) -> T("YESTERDAY", "DÜN")
             else -> ""
         }
         addView(Ui.dayLabel(this@MainActivity, name, Store.dateOf(t)))
@@ -757,7 +758,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         val isPlaying = playingFile == e.file
         val btn = FrameLayout(this).apply {
             background = Ui.rounded(this@MainActivity, Color.TRANSPARENT, 22f, if (isPlaying) Ui.RED else Ui.LINE)
-            contentDescription = if (isPlaying) "Pause" else "Play"
+            contentDescription = if (isPlaying) T("Pause", "Duraklat") else T("Play", "Oynat")
             addView(DotIcon(this@MainActivity, if (isPlaying) PAUSE else Ui.ICON_PLAY, Ui.WHITE, 27),
                 FrameLayout.LayoutParams(dp(27), dp(27), Gravity.CENTER))
             setOnClickListener { togglePlay(e.file) }
@@ -813,7 +814,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 playingFile = f
                 runCatching { player?.playbackParams = android.media.PlaybackParams().setSpeed(voiceSpeed) }
             } catch (t: Throwable) {
-                Store.toast(this, "COULDN'T PLAY AUDIO")
+                Store.toast(this, T("COULDN'T PLAY AUDIO", "SES OYNATILAMADI"))
             }
         }
         renderList(false)
@@ -828,7 +829,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
         fun header(withDuration: Boolean = false): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(Ui.kindLabel(this@MainActivity, e.kind), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(Ui.kindLabel(this@MainActivity, Store.kindLabel(e.kind)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             e.sourceLabel?.let { app ->
                 addView(Ui.text(this@MainActivity, app, 10f, Ui.GREY).apply { setPadding(dp(8), 0, dp(8), 0) })
             }
@@ -917,7 +918,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     private fun card(e: Entry): View {
         val wrap = FrameLayout(this)
         val trashDots = DotIcon(this, Ui.ICON_TRASH, Ui.RED, 27)
-        val label = Ui.text(this, "DELETE", 12f, Ui.RED, bold = true).apply { letterSpacing = 0.18f }
+        val label = Ui.text(this, T("DELETE", "SİL"), 12f, Ui.RED, bold = true).apply { letterSpacing = 0.18f }
         val layer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -953,7 +954,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             val past = -v >= threshold
             layer.alpha = p
             layer.background = Ui.rounded(this, if (past) 0x29F0303A else Ui.BG, 24f, if (past) Ui.RED else Ui.BORDER2)
-            label.text = if (past) "RELEASE" else "DELETE"
+            label.text = if (past) T("RELEASE", "BIRAK") else T("DELETE", "SİL")
             label.setTextColor(if (past) Ui.WHITE else Ui.RED)
             val s = if (past) 1.35f else 1f
             trashDots.animate().scaleX(s).scaleY(s).setDuration(200).start()
@@ -1097,11 +1098,11 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             setOnClickListener { onClick() }
         }
         listOf(
-            act("DELETE", Ui.RED) { bulkDelete() },
-            act("TAG", Ui.WHITE) { bulkTag() },
-            act("HIDE", Ui.WHITE) { bulkVault() },
-            act("SHARE", Ui.WHITE) { bulkShare() },
-            act("CANCEL", Ui.GREY) { exitSelection() }
+            act(T("DELETE", "SİL"), Ui.RED) { bulkDelete() },
+            act(T("TAG", "ETİKET"), Ui.WHITE) { bulkTag() },
+            act(T("HIDE", "GİZLE"), Ui.WHITE) { bulkVault() },
+            act(T("SHARE", "PAYLAŞ"), Ui.WHITE) { bulkShare() },
+            act(T("CANCEL", "İPTAL"), Ui.GREY) { exitSelection() }
         ).forEach { bar.addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
     }
 
@@ -1110,33 +1111,33 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     private fun bulkDelete() {
         val items = selectedEntries()
         val n = items.size
-        showChoices("DELETE $n ITEMS?", listOf(
-            Triple("DELETE", Ui.RED) {
+        showChoices(T("DELETE $n ITEMS?", "$n KAYIT SİLİNSİN Mİ?"), listOf(
+            Triple(T("DELETE", "SİL"), Ui.RED) {
                 exitSelection()
                 Thread {
                     items.forEach { Store.delete(it.file) }
                     CaptureWidget.refreshAll(applicationContext)
-                    runOnUiThread { renderList(false); Store.toast(this, "$n ITEMS DELETED") }
+                    runOnUiThread { renderList(false); Store.toast(this, T("$n ITEMS DELETED", "$n KAYIT SİLİNDİ")) }
                 }.start()
             },
-            Triple("CANCEL", Ui.WHITE) {}
+            Triple(T("CANCEL", "İPTAL"), Ui.WHITE) {}
         ))
     }
 
     private fun bulkTag() {
         val items = selectedEntries()
-        showInput("ADD TAG", "work, invoice, idea") { raw ->
+        showInput(T("ADD TAG", "ETİKET EKLE"), T("work, invoice, idea", "iş, fatura, fikir")) { raw ->
             val tags = Info.parseTags(raw)
             if (tags.isNotEmpty()) Thread {
                 items.forEach { e -> Info.update(e.file) { d -> d.copy(tags = (d.tags + tags).distinct().take(8)) } }
-                runOnUiThread { exitSelection(); Store.toast(this, "TAG ADDED") }
+                runOnUiThread { exitSelection(); Store.toast(this, T("TAG ADDED", "ETİKET EKLENDİ")) }
             }.start()
         }
     }
 
     private fun bulkVault() {
         if (!Vault.configured(this)) {
-            Store.toast(this, "ARCHIVE NOT OPENED YET")
+            Store.toast(this, T("ARCHIVE NOT OPENED YET", "ARŞİV HENÜZ AÇILMADI"))
             return
         }
         val items = selectedEntries()
@@ -1146,7 +1147,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             var skipped = 0
             items.forEach { if (Vault.moveIn(this, it)) ok++ else skipped++ }
             runOnUiThread {
-                Store.toast(this, if (skipped == 0) "$ok ITEMS ARCHIVED" else "$ok ARCHIVED, $skipped NOT MOVED")
+                Store.toast(this, if (skipped == 0) T("$ok ITEMS ARCHIVED", "$ok KAYIT ARŞİVLENDİ") else T("$ok ARCHIVED, $skipped NOT MOVED", "$ok ARŞİVLENDİ, $skipped TAŞINMADI"))
                 renderList(false)
             }
             CaptureWidget.refreshAll(applicationContext)
@@ -1156,10 +1157,10 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     private fun bulkShare() {
         val items = selectedEntries()
         if (items.isEmpty()) return
-        Sheet.show(this, "SHARE", null, listOf(
-            Sheet.Action("AS PDF", Ui.WHITE) { sharePdf(items) },
-            Sheet.Action("IMAGE OR TEXT", Ui.WHITE) { shareRaw(items) },
-            Sheet.Action("CANCEL", Ui.GREY) {}
+        Sheet.show(this, T("SHARE", "PAYLAŞ"), null, listOf(
+            Sheet.Action(T("AS PDF", "PDF OLARAK"), Ui.WHITE) { sharePdf(items) },
+            Sheet.Action(T("IMAGE OR TEXT", "GÖRSEL YA DA METİN"), Ui.WHITE) { shareRaw(items) },
+            Sheet.Action(T("CANCEL", "İPTAL"), Ui.GREY) {}
         ))
     }
 
@@ -1168,13 +1169,13 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             val f = try { PdfExport.write(applicationContext, items) } catch (t: Throwable) { AppLog.e(applicationContext, "PDF", t); null }
             runOnUiThread {
                 if (f == null) {
-                    Store.toast(this, "COULDN'T CREATE PDF")
+                    Store.toast(this, T("COULDN'T CREATE PDF", "PDF OLUŞTURULAMADI"))
                 } else {
                     val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
                     val send = Intent(Intent.ACTION_SEND).setType("application/pdf")
                         .putExtra(Intent.EXTRA_STREAM, uri)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    startActivity(Intent.createChooser(send, "Share"))
+                    startActivity(Intent.createChooser(send, T("Share", "Paylaş")))
                 }
             }
         }.start()
@@ -1192,7 +1193,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             }.trim()
             Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         }
-        startActivity(Intent.createChooser(intent, "Share"))
+        startActivity(Intent.createChooser(intent, T("Share", "Paylaş")))
     }
 
     /** Uygulamanın kendi sayfa tarzında, etiketli seçenekler listesi. */
@@ -1264,10 +1265,10 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 setMargins(0, dp(20), 0, dp(12))
             })
             addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            addView(Ui.text(this@MainActivity, "Separate with commas. Up to 8 tags.", 11f, Ui.GREY).apply {
+            addView(Ui.text(this@MainActivity, T("Separate with commas. Up to 8 tags.", "Virgülle ayır. En fazla 8 etiket."), 11f, Ui.GREY).apply {
                 setPadding(0, dp(10), 0, dp(12))
             })
-            addView(Ui.pill(this@MainActivity, "SAVE") {
+            addView(Ui.pill(this@MainActivity, T("SAVE", "KAYDET")) {
                 val v = field.text.toString()
                 hideSheet()
                 onOk(v)
@@ -1298,7 +1299,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     private fun renderQuick() {
         if (!::quickRow.isInitialized) return
         quickRow.removeAllViews()
-        listOf("TODAY" to "TODAY", "WEEK" to "THIS WEEK", "PINNED" to "PINNED", "TAG" to "TAGGED").forEach { (key, label) ->
+        listOf("TODAY" to T("TODAY", "BUGÜN"), "WEEK" to T("THIS WEEK", "BU HAFTA"), "PINNED" to T("PINNED", "SABİTLENEN"), "TAG" to T("TAGGED", "ETİKETLİ")).forEach { (key, label) ->
             val on = quick == key
             quickRow.addView(Ui.text(this, label, 10f, if (on) Ui.WHITE else Ui.GREY, bold = on).apply {
                 letterSpacing = 0.12f
@@ -1314,7 +1315,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, dp(6), 0) })
         }
-        quickRow.addView(Ui.text(this, if (sortOld) "OLDEST ▲" else "NEWEST ▼", 10f, Ui.GREY, bold = true).apply {
+        quickRow.addView(Ui.text(this, if (sortOld) T("OLDEST ▲", "ESKİ ▲") else T("NEWEST ▼", "YENİ ▼"), 10f, Ui.GREY, bold = true).apply {
             letterSpacing = 0.12f
             gravity = Gravity.CENTER
             background = Ui.rounded(this@MainActivity, Color.TRANSPARENT, 16f, Ui.LINE)
@@ -1381,7 +1382,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     private val statusPoll = object : Runnable {
         override fun run() {
             if (isFinishing) return
-            if (Ocr.pending > Ocr.done) status.text = "READING ${Ocr.done}/${Ocr.pending}"
+            if (Ocr.pending > Ocr.done) status.text = T("READING ${Ocr.done}/${Ocr.pending}", "OKUNUYOR ${Ocr.done}/${Ocr.pending}")
             else refreshStatus()
             pollHandler.postDelayed(this, 700)
         }
@@ -1408,7 +1409,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     }
 
     private fun renameEntry(e: Entry) {
-        showInput("RECORD NAME", "leave empty to clear the name", e.title) { v ->
+        showInput(T("RECORD NAME", "KAYIT ADI"), T("leave empty to clear the name", "adı silmek için boş bırak"), e.title) { v ->
             Info.update(e.file) { it.copy(title = v.trim()) }
             cardGen++
             renderList(false)
@@ -1459,10 +1460,10 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             gravity = Gravity.CENTER_VERTICAL
             background = Ui.rounded(this@MainActivity, Ui.BG, 28f, Ui.BORDER2)
             setPadding(dp(22), 0, dp(8), 0)
-            addView(Ui.kindLabel(this@MainActivity, "RECORD DELETED").apply { text = Ui.withDot("RECORD DELETED", Ui.RED) },
+            addView(Ui.kindLabel(this@MainActivity, T("RECORD DELETED", "KAYIT SİLİNDİ")).apply { text = Ui.withDot(T("RECORD DELETED", "KAYIT SİLİNDİ"), Ui.RED) },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(this@MainActivity).apply {
-                text = "UNDO"
+                text = T("UNDO", "GERİ AL")
                 textSize = 11f
                 setTextColor(Ui.WHITE)
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
@@ -1528,7 +1529,7 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(Ui.kindLabel(this@MainActivity, e.kind), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(Ui.kindLabel(this@MainActivity, Store.kindLabel(e.kind)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(Ui.text(this@MainActivity, Store.stamp(e.time), 11f, Ui.GREY).apply { letterSpacing = 0.14f })
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(14), 0, dp(6)) })
             if (e.preview.isNotEmpty()) {
@@ -1539,19 +1540,19 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                     setPadding(0, 0, 0, dp(10))
                 })
             }
-            addView(sheetRow("OPEN", Ui.ICON_OPEN, Ui.WHITE, false) { hideSheet(); open(e.file) })
-            addView(sheetRow("SELECT", Ui.ICON_SHOT, Ui.WHITE, true) { hideSheet(); enterSelection(e) })
-            addView(sheetRow("RENAME", Ui.ICON_TAG, Ui.WHITE, true) { hideSheet(); renameEntry(e) })
-            addView(sheetRow("SHARE", Ui.ICON_SHARE, Ui.WHITE, true) { hideSheet(); share(e.file) })
-            addView(sheetRow(if (e.pinned) "UNPIN" else "PIN", Ui.ICON_PIN, Ui.WHITE, true) { hideSheet(); togglePin(e) })
-            addView(sheetRow("TAG", Ui.ICON_TAG, Ui.WHITE, true) { hideSheet(); editTags(e) })
+            addView(sheetRow(T("OPEN", "AÇ"), Ui.ICON_OPEN, Ui.WHITE, false) { hideSheet(); open(e.file) })
+            addView(sheetRow(T("SELECT", "SEÇ"), Ui.ICON_SHOT, Ui.WHITE, true) { hideSheet(); enterSelection(e) })
+            addView(sheetRow(T("RENAME", "YENİDEN ADLANDIR"), Ui.ICON_TAG, Ui.WHITE, true) { hideSheet(); renameEntry(e) })
+            addView(sheetRow(T("SHARE", "PAYLAŞ"), Ui.ICON_SHARE, Ui.WHITE, true) { hideSheet(); share(e.file) })
+            addView(sheetRow(if (e.pinned) T("UNPIN", "SABİTLEMEYİ KALDIR") else T("PIN", "SABİTLE"), Ui.ICON_PIN, Ui.WHITE, true) { hideSheet(); togglePin(e) })
+            addView(sheetRow(T("TAG", "ETİKET"), Ui.ICON_TAG, Ui.WHITE, true) { hideSheet(); editTags(e) })
             if (Vault.configured(this@MainActivity)) {
-                addView(sheetRow("HIDE", Ui.ICON_LOCK, Ui.WHITE, true) { hideSheet(); moveToVault(e) })
+                addView(sheetRow(T("HIDE", "GİZLE"), Ui.ICON_LOCK, Ui.WHITE, true) { hideSheet(); moveToVault(e) })
             }
-            addView(sheetRow(if (e.remind > System.currentTimeMillis()) "REMOVE REMINDER" else "REMINDER", Ui.ICON_BELL, Ui.WHITE, true) {
+            addView(sheetRow(if (e.remind > System.currentTimeMillis()) T("REMOVE REMINDER", "HATIRLATICIYI KALDIR") else T("REMINDER", "HATIRLATICI"), Ui.ICON_BELL, Ui.WHITE, true) {
                 hideSheet(); toggleReminder(e)
             })
-            addView(sheetRow("DELETE", Ui.ICON_TRASH, Ui.RED, true) { hideSheet(); softDelete(e) })
+            addView(sheetRow(T("DELETE", "SİL"), Ui.ICON_TRASH, Ui.RED, true) { hideSheet(); softDelete(e) })
         }
         decor.addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         decor.addView(sheet, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
@@ -1622,6 +1623,6 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         }
-        startActivity(Intent.createChooser(intent, "Share"))
+        startActivity(Intent.createChooser(intent, T("Share", "Paylaş")))
     }
 }

@@ -20,7 +20,7 @@
 
     <application
         android:name=".App"
-        android:label="Essential Lite"
+        android:label="Dotmatter"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.EssentialLite">
@@ -34,6 +34,7 @@
         </activity>
         <activity android:name=".NoteActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".LogActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ToolSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PrivacyActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".OnboardActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".VaultActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:excludeFromRecents="true" />
@@ -63,7 +64,7 @@
         <service
             android:name=".KeyComboService"
             android:exported="false"
-            android:label="Essential Lite quick access"
+            android:label="Dotmatter quick access"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -137,55 +138,55 @@
         <activity android:name=".MetronomeActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".TimerActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CalcAdvActivity" android:exported="false" android:screenOrientation="portrait" />
-        <receiver android:name=".WSaat" android:exported="true" android:label="Essential · Clock">
+        <receiver android:name=".WSaat" android:exported="true" android:label="Dotmatter · Clock">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WAlarm" android:exported="true" android:label="Essential · Alarm">
+        <receiver android:name=".WAlarm" android:exported="true" android:label="Dotmatter · Alarm">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WKrono" android:exported="true" android:label="Essential · Stopwatch">
+        <receiver android:name=".WKrono" android:exported="true" android:label="Dotmatter · Stopwatch">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WSayac" android:exported="true" android:label="Essential · Timer · Focus">
+        <receiver android:name=".WSayac" android:exported="true" android:label="Dotmatter · Timer · Focus">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WHesap" android:exported="true" android:label="Essential · Calculator">
+        <receiver android:name=".WHesap" android:exported="true" android:label="Dotmatter · Calculator">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WPil" android:exported="true" android:label="Essential · Battery">
+        <receiver android:name=".WPil" android:exported="true" android:label="Dotmatter · Battery">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WTerazi" android:exported="true" android:label="Essential · Spirit level">
+        <receiver android:name=".WTerazi" android:exported="true" android:label="Dotmatter · Spirit level">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WMetro" android:exported="true" android:label="Essential · Metronome">
+        <receiver android:name=".WMetro" android:exported="true" android:label="Dotmatter · Metronome">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WSifre" android:exported="true" android:label="Essential · Password">
+        <receiver android:name=".WSifre" android:exported="true" android:label="Dotmatter · Password">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WPc" android:exported="true" android:label="Essential · PC link">
+        <receiver android:name=".WPc" android:exported="true" android:label="Dotmatter · PC link">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WMemento" android:exported="true" android:label="Essential · Memento mori">
+        <receiver android:name=".WMemento" android:exported="true" android:label="Dotmatter · Memento mori">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x2" />
         </receiver>
-        <receiver android:name=".WSaat2" android:exported="true" android:label="Essential · Clock 2×2">
+        <receiver android:name=".WSaat2" android:exported="true" android:label="Dotmatter · Clock 2×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
         </receiver>
-        <receiver android:name=".WPil2" android:exported="true" android:label="Essential · Battery 2×2">
+        <receiver android:name=".WPil2" android:exported="true" android:label="Dotmatter · Battery 2×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
         </receiver>
@@ -203,7 +204,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Encrypted connection to a PC on the local network" />
         </service>
         <service android:name=".LinkCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
-        <service android:name=".LinkNotif" android:exported="true" android:label="Essential Lite notification relay"
+        <service android:name=".LinkNotif" android:exported="true" android:label="Dotmatter notification relay"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

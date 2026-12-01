@@ -34,7 +34,7 @@ object Summarizer {
     }
 
     fun summarize(apiKey: String, text: String): String {
-        val prompt = "Summarize the note below in English in at most 5 short bullet points. Don't add information that isn't in the note.\n\n$text"
+        val prompt = "Summarize the note below in ${T("English", "Turkish")} in at most 5 short bullet points. Don't add information that isn't in the note.\n\n$text"
         return generate(apiKey, prompt, 400, false)
     }
 

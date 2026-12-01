@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-title Essential Lite - PC
+title Dotmatter - PC
 node essential-link.js
 pause

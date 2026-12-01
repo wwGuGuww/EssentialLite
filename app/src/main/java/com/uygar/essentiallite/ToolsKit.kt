@@ -61,9 +61,10 @@ object ToolUi {
 
     fun p2(n: Long) = n.toString().padStart(2, '0')
 
-    private val TR = Locale.ENGLISH
-
-    fun dateLabel(): String = SimpleDateFormat("dd.MM EEE", TR).format(Calendar.getInstance().time).uppercase(TR)
+    fun dateLabel(): String {
+        val loc = if (Lang.turkish) Locale("tr") else Locale.ENGLISH
+        return SimpleDateFormat("dd.MM EEE", loc).format(Calendar.getInstance().time).uppercase(loc)
+    }
 
     /** "● ETİKET": kırmızı nokta + metin. Nokta [on] değilse saydam (aynı genişlik). */
     fun dotText(label: String, on: Boolean = true): CharSequence {
@@ -81,7 +82,7 @@ object ToolUi {
         val back = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            contentDescription = "Back"
+            contentDescription = T("Back", "Geri")
             setPadding(dp(a, 10), 0, dp(a, 10), 0)
             addView(DotIcon(a, ICON_BACK, Ui.WHITE, 27))
             addView(Ui.kindLabel(a, title).apply { textSize = 11f; letterSpacing = 0.16f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(a, 12), 0, 0, 0) })
@@ -108,7 +109,7 @@ object ToolUi {
     /** SAAT / ALARM / KRONO / SAYAÇ sekmeleri (tasarım: 44 dp, 22 dp köşe, seçili arka plan #1E1E1E). */
     fun tabs(a: Activity, current: Int): View {
         val classes = listOf(ClockActivity::class.java, AlarmActivity::class.java, StopwatchActivity::class.java, TimerActivity::class.java)
-        val names = listOf("CLOCK", "ALARM", "STOPW", "TIMER")
+        val names = listOf(T("CLOCK", "SAAT"), T("ALARM", "ALARM"), T("STOPW", "KRONO"), T("TIMER", "SAYAÇ"))
         return LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
             background = Ui.rounded(a, Color.TRANSPARENT, 22f, Ui.LINE)
@@ -161,12 +162,12 @@ object ToolUi {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(Ui.text(a, "", 10f, Ui.GREY).apply {
-                text = dotText("TOOLS · $TOOL_COUNT")
+                text = dotText(T("TOOLS", "ARAÇLAR") + " · $TOOL_COUNT")
                 letterSpacing = 0.18f
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(Ui.text(a, "", 10f, Ui.WHITE).apply {
-                val s = SpannableStringBuilder("ALL →")
-                s.setSpan(ForegroundColorSpan(Ui.RED), 4, 5, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val s = SpannableStringBuilder(T("ALL →", "TÜMÜ →"))
+                s.setSpan(ForegroundColorSpan(Ui.RED), s.length - 1, s.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 text = s
                 letterSpacing = 0.18f
                 gravity = Gravity.CENTER
@@ -191,7 +192,7 @@ object ToolUi {
 
         val now = Calendar.getInstance()
         val hm = p2(now.get(Calendar.HOUR_OF_DAY).toLong()) + ":" + p2(now.get(Calendar.MINUTE).toLong())
-        tile("CLOCK", ClockActivity::class.java) {
+        tile(T("CLOCK", "SAAT"), ClockActivity::class.java) {
             addView(LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.BOTTOM
@@ -200,12 +201,12 @@ object ToolUi {
             })
         }
         val next = AlarmStore.next(a)
-        tile("ALARM", AlarmActivity::class.java) {
+        tile(T("ALARM", "ALARM"), AlarmActivity::class.java) {
             addView(Ui.display(a, next?.first ?: "--:--", 24f))
-            addView(Ui.text(a, next?.second ?: "NO ALARMS", 9f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dpx(6), 0, 0) })
+            addView(Ui.text(a, next?.second ?: T("NO ALARMS", "ALARM YOK"), 9f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dpx(6), 0, 0) })
         }
         val snap = BatteryWatch.snapshot(a)
-        tile("BATTERY", BatteryActivity::class.java) {
+        tile(T("BATTERY", "PİL"), BatteryActivity::class.java) {
             addView(LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.BOTTOM
@@ -221,14 +222,14 @@ object ToolUi {
                 }
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dpx(7), 0, 0) })
         }
-        tile("CALC", CalcActivity::class.java) {
+        tile(T("CALC", "HESAP"), CalcActivity::class.java) {
             addView(KeyDots(a, 10), LinearLayout.LayoutParams(MATCH, dpx(10 * 3 + 5 * 2)))
         }
-        tile("TIMER", TimerActivity::class.java) {
+        tile(T("TIMER", "SAYAÇ"), TimerActivity::class.java) {
             addView(Ui.display(a, "05:00", 24f))
             addView(View(a).apply { background = Ui.rounded(a, Ui.OFF, 2f) }, LinearLayout.LayoutParams(MATCH, dpx(3)).apply { setMargins(0, dpx(7), 0, 0) })
         }
-        tile("METRONOME", MetronomeActivity::class.java) {
+        tile(T("METRONOME", "METRONOM"), MetronomeActivity::class.java) {
             addView(LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.BOTTOM
@@ -236,12 +237,12 @@ object ToolUi {
                 addView(View(a).apply { background = Ui.rounded(a, Ui.RED, 5f) }, LinearLayout.LayoutParams(dpx(10), dpx(10)).apply { setMargins(0, 0, dpx(6), dpx(4)) })
             })
         }
-        tile("PASSWORD", PasswordActivity::class.java) {
+        tile(T("PASSWORD", "ŞİFRE"), PasswordActivity::class.java) {
             addView(Ui.text(a, PasswordActivity.sample(), 13f, Ui.WHITE, bold = true).apply { letterSpacing = 0.1f; setLineSpacing(0f, 1.15f) })
         }
-        tile("MORE", ToolsActivity::class.java, dashed = true) {
+        tile(T("MORE", "DAHA FAZLA"), ToolsActivity::class.java, dashed = true) {
             addView(Ui.display(a, "+2", 24f))
-            addView(Ui.text(a, "STOPWATCH · LEVEL", 9f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dpx(6), 0, 0) })
+            addView(Ui.text(a, T("STOPWATCH · LEVEL", "KRONOMETRE · SU TERAZİSİ"), 9f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dpx(6), 0, 0) })
         }
 
         return LinearLayout(a).apply {
@@ -320,7 +321,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
         Tool("link", 4, "pc link computer qr sync file notification system pc bağlantısı bilgisayar senkron dosya bildirim sistem", true),
         Tool("memento", 1, "memento mori death life remaining time yaşam ömür", false)
     )
-    private val cats = listOf("ALL", "TIME", "MEASURE", "MUSIC", "SYSTEM", "GENERATE")
+    private val cats = listOf(T("ALL", "TÜMÜ"), T("TIME", "ZAMAN"), T("MEASURE", "ÖLÇÜ"), T("MUSIC", "MÜZİK"), T("SYSTEM", "SİSTEM"), T("GENERATE", "ÜRET"))
 
     private val tick = object : Runnable {
         override fun run() {
@@ -344,8 +345,9 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
             gravity = Gravity.BOTTOM
             addView(countView, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(Ui.text(this@ToolsActivity, "", 11f, Ui.GREY).apply {
-                val s = SpannableStringBuilder("TOOL\n/ ${ToolUi.p2(ToolUi.TOOL_COUNT.toLong())}")
-                s.setSpan(ForegroundColorSpan(Ui.WHITE), 5, s.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val toolWord = T("TOOL", "ARAÇ")
+                val s = SpannableStringBuilder("$toolWord\n/ ${ToolUi.p2(ToolUi.TOOL_COUNT.toLong())}")
+                s.setSpan(ForegroundColorSpan(Ui.WHITE), toolWord.length + 1, s.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 text = s
                 letterSpacing = 0.16f
                 gravity = Gravity.END
@@ -354,7 +356,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
         }
 
         val search = EditText(this).apply {
-            hint = "SEARCH…"
+            hint = T("SEARCH…", "ARA…")
             setHintTextColor(Ui.GREY)
             setTextColor(Ui.WHITE)
             textSize = 12f
@@ -396,7 +398,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                 addView(grid)
             }, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { setMargins(0, dp(14), 0, 0) })
         }
-        ToolUi.screen(this, "TOOLS", ToolUi.dateLabel(), body)
+        ToolUi.screen(this, T("TOOLS", "ARAÇLAR"), ToolUi.dateLabel(), body)
         renderCats()
         renderGrid()
     }
@@ -427,7 +429,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
         val shown = tools.filter { (cat == 0 || it.cat == cat) && (query.isEmpty() || it.keys.contains(query)) }
         countView.text = ToolUi.p2(shown.size.toLong())
         if (shown.isEmpty()) {
-            grid.addView(Ui.text(this, "NO RESULTS", 11f, Ui.GREY).apply {
+            grid.addView(Ui.text(this, T("NO RESULTS", "SONUÇ YOK"), 11f, Ui.GREY).apply {
                 letterSpacing = 0.16f; gravity = Gravity.CENTER; setPadding(0, dp(40), 0, dp(40))
             }, LinearLayout.LayoutParams(MATCH, WRAP))
             return
@@ -485,7 +487,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                 val ssv = Ui.display(this, "", 20f, Ui.RED)
                 val dots = DotsView(this, 60, 1, 3f, 3f)
                 hm = hmv; ss = ssv; secDots = dots
-                box("CLOCK · $city", ClockActivity::class.java, {
+                box(T("CLOCK", "SAAT") + " · $city", ClockActivity::class.java, {
                     addView(LinearLayout(this@ToolsActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.BOTTOM
@@ -499,13 +501,13 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                 val next = AlarmStore.next(this)
                 box("", AlarmActivity::class.java, {
                     addView(Ui.display(this@ToolsActivity, next?.first ?: "--:--", 36f))
-                    addView(Ui.text(this@ToolsActivity, "ALARM · " + (next?.second ?: "NONE"), 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
+                    addView(Ui.text(this@ToolsActivity, "ALARM · " + (next?.second ?: T("NONE", "YOK")), 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
                 }, top = { addView(DotIcon(this@ToolsActivity, ToolUi.ICON_BELL7, Ui.WHITE, 42)) })
             }
             "battery" -> {
                 val s = BatteryWatch.snapshot(this)
                 val health = if (s.fullMah != null && s.designMah != null) (s.fullMah / s.designMah * 100).coerceAtMost(100.0).roundToInt() else null
-                box("BATTERY", BatteryActivity::class.java, {
+                box(T("BATTERY", "PİL"), BatteryActivity::class.java, {
                     addView(LinearLayout(this@ToolsActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         for (i in 0 until 10) addView(View(this@ToolsActivity).apply {
@@ -522,35 +524,36 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                             addView(Ui.display(this@ToolsActivity, "%", 12f, Ui.GREY))
                         }, LinearLayout.LayoutParams(0, WRAP, 1f))
                         if (health != null) addView(Ui.text(this@ToolsActivity, "", 10f, Ui.GREY).apply {
-                            val sp = SpannableStringBuilder("HEALTH $health")
-                            sp.setSpan(ForegroundColorSpan(Ui.WHITE), 7, sp.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            val hw = T("HEALTH", "SAĞLIK")
+                            val sp = SpannableStringBuilder("$hw $health")
+                            sp.setSpan(ForegroundColorSpan(Ui.WHITE), hw.length + 1, sp.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                             text = sp; letterSpacing = 0.1f
                         })
                     }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(8), 0, 0) })
                 })
             }
-            "calc" -> box("CALC", CalcActivity::class.java, {
+            "calc" -> box(T("CALC", "HESAP"), CalcActivity::class.java, {
                 addView(KeyDots(this@ToolsActivity, 14), LinearLayout.LayoutParams(MATCH, dp(14 * 3 + 6 * 2)))
                 addView(Ui.display(this@ToolsActivity, "0", 18f).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(MATCH, WRAP))
             })
-            "timer" -> box("TIMER · FOCUS", TimerActivity::class.java, {
+            "timer" -> box(T("TIMER · FOCUS", "SAYAÇ · ODAK"), TimerActivity::class.java, {
                 addView(Ui.display(this@ToolsActivity, "05:00", 34f))
                 addView(View(this@ToolsActivity).apply { background = Ui.rounded(this@ToolsActivity, Ui.OFF, 2f) }, LinearLayout.LayoutParams(MATCH, dp(3)).apply { setMargins(0, dp(10), 0, 0) })
             })
-            "stopwatch" -> box("STOPWATCH", StopwatchActivity::class.java, {
+            "stopwatch" -> box(T("STOPWATCH", "KRONOMETRE"), StopwatchActivity::class.java, {
                 addView(Ui.display(this@ToolsActivity, "00:00.0", 30f))
-                addView(Ui.text(this@ToolsActivity, "READY", 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
+                addView(Ui.text(this@ToolsActivity, T("READY", "HAZIR"), 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
             })
             "level" -> {
                 val b = MiniBubble(this)
                 val t = Ui.text(this, "—", 10f, Ui.GREY).apply { letterSpacing = 0.12f }
                 bubble = b; tilt = t
-                box("SPIRIT LEVEL", LevelActivity::class.java, {
+                box(T("SPIRIT LEVEL", "SU TERAZİSİ"), LevelActivity::class.java, {
                     addView(b, LinearLayout.LayoutParams(dp(9 * 12), dp(9 * 12)).apply { gravity = Gravity.CENTER_HORIZONTAL })
                     addView(t, LinearLayout.LayoutParams(WRAP, WRAP))
                 })
             }
-            "metro" -> box("METRONOME · MUSIC", MetronomeActivity::class.java, {
+            "metro" -> box(T("METRONOME · MUSIC", "METRONOM · MÜZİK"), MetronomeActivity::class.java, {
                 addView(LinearLayout(this@ToolsActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.BOTTOM
@@ -570,22 +573,22 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                 val st = Memento.state(this)
                 box("MEMENTO MORI", MementoActivity::class.java, {
                     if (st == null) {
-                        addView(Ui.display(this@ToolsActivity, "SET", 34f))
-                        addView(Ui.text(this@ToolsActivity, "ENTER BIRTH DATE", 10f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
+                        addView(Ui.display(this@ToolsActivity, T("SET", "AYARLA"), 34f))
+                        addView(Ui.text(this@ToolsActivity, T("ENTER BIRTH DATE", "DOĞUM TARİHİ GİR"), 10f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
                     } else {
                         addView(LinearLayout(this@ToolsActivity).apply {
                             orientation = LinearLayout.HORIZONTAL
                             gravity = Gravity.BOTTOM
                             addView(Ui.display(this@ToolsActivity, st.yearsLeft.toString(), 48f))
-                            addView(Ui.text(this@ToolsActivity, "YEARS", 10f, Ui.GREY).apply { letterSpacing = 0.14f; setPadding(dp(6), 0, 0, dp(6)) })
+                            addView(Ui.text(this@ToolsActivity, T("YEARS", "YIL"), 10f, Ui.GREY).apply { letterSpacing = 0.14f; setPadding(dp(6), 0, 0, dp(6)) })
                         })
-                        addView(Ui.text(this@ToolsActivity, "${st.left.months} MO · ${st.left.days} DAYS", 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
+                        addView(Ui.text(this@ToolsActivity, "${st.left.months} " + T("MO", "AY") + " · ${st.left.days} " + T("DAYS", "GÜN"), 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
                     }
                 })
             }
             "link" -> {
                 val live = Link.live
-                box("PC LINK · QR", LinkActivity::class.java, {
+                box(T("PC LINK · QR", "PC BAĞLANTISI · QR"), LinkActivity::class.java, {
                     addView(LinearLayout(this@ToolsActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
@@ -598,17 +601,17 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                     addView(LinearLayout(this@ToolsActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         addView(Ui.text(this@ToolsActivity, "", 10f, Ui.GREY).apply {
-                            val s = SpannableStringBuilder(if (live) "● ${Link.pcName} · ENCRYPTED" else "NOT CONNECTED · CONNECT WITH QR")
+                            val s = SpannableStringBuilder(if (live) "● ${Link.pcName} · " + T("ENCRYPTED", "ŞİFRELİ") else T("NOT CONNECTED · CONNECT WITH QR", "BAĞLI DEĞİL · QR İLE BAĞLAN"))
                             if (live) s.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                             text = s; letterSpacing = 0.14f; maxLines = 1
                         }, LinearLayout.LayoutParams(0, WRAP, 1f))
-                        if (live && Link.ping > 0) addView(Ui.text(this@ToolsActivity, "${Link.ping} MS", 10f, Ui.WHITE).apply { letterSpacing = 0.14f })
+                        if (live && Link.ping > 0) addView(Ui.text(this@ToolsActivity, "${Link.ping} " + T("MS", "MS"), 10f, Ui.WHITE).apply { letterSpacing = 0.14f })
                     }, LinearLayout.LayoutParams(MATCH, WRAP))
                 })
             }
             else -> {
                 val pw = PasswordActivity.sample(12)
-                box("PASSWORD GENERATOR", PasswordActivity::class.java, {
+                box(T("PASSWORD GENERATOR", "ŞİFRE ÜRETİCİ"), PasswordActivity::class.java, {
                     addView(Ui.text(this@ToolsActivity, pw, 22f, Ui.WHITE, bold = true).apply { letterSpacing = 0.18f; maxLines = 1 })
                     addView(LinearLayout(this@ToolsActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -619,7 +622,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                                 background = Ui.rounded(this@ToolsActivity, if (i < 4) Ui.WHITE else Ui.BORDER2, 2f)
                             }, LinearLayout.LayoutParams(dp(18), dp(3)).apply { setMargins(0, 0, dp(4), 0) })
                         }, LinearLayout.LayoutParams(0, WRAP, 1f))
-                        addView(Ui.text(this@ToolsActivity, "12 CHARS · STRONG", 10f, Ui.GREY).apply { letterSpacing = 0.14f })
+                        addView(Ui.text(this@ToolsActivity, T("12 CHARS · STRONG", "12 KARAKTER · GÜÇLÜ"), 10f, Ui.GREY).apply { letterSpacing = 0.14f })
                     }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(10), 0, 0) })
                 })
             }
@@ -632,7 +635,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
         val ty = -Math.toDegrees(Math.atan2(ay.toDouble(), Math.sqrt((ax * ax + az * az).toDouble()))).toFloat()
         bubble?.let { it.bx = tx * 0.4f; it.by = ty * 0.4f; it.invalidate() }
         val dist = hypot(tx, ty)
-        tilt?.text = if (dist < 0.5f) "● FLAT" else String.format(Locale.US, "%.1f", dist * 0.6f) + "° TILT"
+        tilt?.text = if (dist < 0.5f) T("● FLAT", "● DÜZ") else String.format(Locale.US, "%.1f", dist * 0.6f) + T("° TILT", "° EĞİM")
     }
 
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
@@ -730,7 +733,7 @@ class PasswordActivity : BaseActivity() {
     private val rnd = SecureRandom()
     private var len = 16
     private val on = booleanArrayOf(true, true, true, true)
-    private val names = listOf("UPPERCASE", "LOWERCASE", "DIGITS", "SYMBOLS")
+    private val names = listOf(T("UPPERCASE", "BÜYÜK HARF"), T("LOWERCASE", "KÜÇÜK HARF"), T("DIGITS", "RAKAM"), T("SYMBOLS", "SEMBOL"))
     private var pw = ""
     private lateinit var pwView: TextView
     private lateinit var strengthText: TextView
@@ -763,7 +766,7 @@ class PasswordActivity : BaseActivity() {
             addView(LinearLayout(this@PasswordActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(Ui.text(this@PasswordActivity, "PASSWORD", 10f, Ui.GREY).apply { letterSpacing = 0.18f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(Ui.text(this@PasswordActivity, T("PASSWORD", "ŞİFRE"), 10f, Ui.GREY).apply { letterSpacing = 0.18f }, LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(strengthText)
             })
             addView(pwView, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(18), 0, dp(18)) })
@@ -773,7 +776,7 @@ class PasswordActivity : BaseActivity() {
         val lenRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
-            addView(Ui.text(this@PasswordActivity, "LENGTH", 10f, Ui.GREY).apply { letterSpacing = 0.18f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(Ui.text(this@PasswordActivity, T("LENGTH", "UZUNLUK"), 10f, Ui.GREY).apply { letterSpacing = 0.18f }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(lenText)
         }
 
@@ -805,8 +808,8 @@ class PasswordActivity : BaseActivity() {
             grid.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, if (r == 0) 0 else dp(8), 0, 0) })
         }
 
-        copyBtn = outlineBtn(this, "COPY", true, Ui.WHITE, Ui.WHITE) { copy() }
-        val regen = outlineBtn(this, "REFRESH", false, Ui.LINE, Ui.WHITE) { generate() }
+        copyBtn = outlineBtn(this, T("COPY", "KOPYALA"), true, Ui.WHITE, Ui.WHITE) { copy() }
+        val regen = outlineBtn(this, T("REFRESH", "YENİLE"), false, Ui.LINE, Ui.WHITE) { generate() }
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(copyBtn, LinearLayout.LayoutParams(0, dp(56), 1f).apply { setMargins(0, 0, dp(10), 0) })
@@ -825,7 +828,7 @@ class PasswordActivity : BaseActivity() {
             addView(View(this@PasswordActivity), LinearLayout.LayoutParams(1, 0, 1f))
             addView(buttons, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(18), 0, 0) })
         }
-        ToolUi.screen(this, "PASSWORD", "GENERATED ON DEVICE", ScrollView(this).apply {
+        ToolUi.screen(this, T("PASSWORD", "ŞİFRE"), T("GENERATED ON DEVICE", "CİHAZDA ÜRETİLİR"), ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             addView(body)
@@ -859,11 +862,11 @@ class PasswordActivity : BaseActivity() {
         val kinds = on.count { it }
         val score = minOf(5, Math.round(len / 40f * 3f + kinds * 0.6f))
         strengthText.text = when {
-            score <= 1 -> "WEAK"
-            score == 2 -> "MEDIUM"
-            score == 3 -> "GOOD"
-            score == 4 -> "STRONG"
-            else -> "VERY STRONG"
+            score <= 1 -> T("WEAK", "ZAYIF")
+            score == 2 -> T("MEDIUM", "ORTA")
+            score == 3 -> T("GOOD", "İYİ")
+            score == 4 -> T("STRONG", "GÜÇLÜ")
+            else -> T("VERY STRONG", "ÇOK GÜÇLÜ")
         }
         bars.removeAllViews()
         for (i in 0 until 5) {
@@ -885,8 +888,8 @@ class PasswordActivity : BaseActivity() {
             clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         }
         cm.setPrimaryClip(clip)
-        copyBtn.text = ToolUi.dotText("COPIED")
-        h.postDelayed({ copyBtn.text = ToolUi.dotText("COPY") }, 1500)
+        copyBtn.text = ToolUi.dotText(T("COPIED", "KOPYALANDI"))
+        h.postDelayed({ copyBtn.text = ToolUi.dotText(T("COPY", "KOPYALA")) }, 1500)
     }
 
     override fun onDestroy() {
@@ -906,20 +909,17 @@ class ClockActivity : BaseActivity() {
     private lateinit var dots: DotsView
     private lateinit var infoView: TextView
     private lateinit var list: LinearLayout
-    private class City(val name: String, val zone: String)
 
-    private val all = listOf(
-        City("LONDON", "Europe/London"), City("NEW YORK", "America/New_York"),
-        City("TOKYO", "Asia/Tokyo"), City("DUBAI", "Asia/Dubai"),
-        City("PARIS", "Europe/Paris"), City("BERLIN", "Europe/Berlin"), City("MOSCOW", "Europe/Moscow"),
-        City("LOS ANGELES", "America/Los_Angeles"), City("SYDNEY", "Australia/Sydney"),
-        City("BEIJING", "Asia/Shanghai"), City("SINGAPORE", "Asia/Singapore"), City("SAO PAULO", "America/Sao_Paulo")
-    )
-    private val shown = mutableListOf<City>()
+    /** A world clock row: a time zone id such as "Asia/Tokyo". */
+    private val shown = mutableListOf<String>()
     private val timeViews = mutableListOf<TextView>()
     private val noteViews = mutableListOf<TextView>()
     private val dayViews = mutableListOf<View>()
-    private val TR = Locale.ENGLISH
+    private val EN = Locale.ENGLISH
+    private val loc get() = if (Lang.turkish) Locale("tr") else Locale.ENGLISH
+    private val prefs get() = getSharedPreferences("essentiallite_prefs", MODE_PRIVATE)
+    private val h24 get() = prefs.getBoolean("clock_24", true)
+    private val showSec get() = prefs.getBoolean("clock_seconds", true)
 
     private val tick = object : Runnable {
         override fun run() {
@@ -928,18 +928,45 @@ class ClockActivity : BaseActivity() {
         }
     }
 
+    companion object {
+        /** Zones shown before the user picks any; also how the old index-based list is read. */
+        private val LEGACY = listOf(
+            "Europe/London", "America/New_York", "Asia/Tokyo", "Asia/Dubai", "Europe/Paris", "Europe/Berlin", "Europe/Moscow",
+            "America/Los_Angeles", "Australia/Sydney", "Asia/Shanghai", "Asia/Singapore", "America/Sao_Paulo"
+        )
+
+        fun cityOf(zone: String): String = zone.substringAfterLast('/').replace('_', ' ').uppercase(Locale.ENGLISH)
+
+        fun countryOf(zone: String, loc: Locale): String = runCatching {
+            val region = android.icu.util.TimeZone.getRegion(zone)
+            if (region == "001" || region.isNullOrBlank()) "" else Locale("", region).getDisplayCountry(loc).uppercase(loc)
+        }.getOrDefault("")
+
+        /** Every city-like zone the phone knows, sorted by city name. */
+        val ZONES: List<String> by lazy {
+            TimeZone.getAvailableIDs().filter {
+                it.contains('/') && !it.startsWith("Etc/") && !it.startsWith("SystemV/") && !it.startsWith("US/") &&
+                    !it.startsWith("Canada/") && !it.startsWith("Brazil/") && !it.startsWith("Mexico/") && !it.startsWith("Chile/")
+            }.distinctBy { cityOf(it) }.sortedBy { cityOf(it) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fun dp(v: Int) = ToolUi.dp(this, v)
-        val ids = getSharedPreferences("essentiallite_prefs", MODE_PRIVATE).getString("clock_cities", null)
-        (ids?.split(',')?.mapNotNull { it.toIntOrNull() }?.filter { it in all.indices } ?: listOf(0, 1, 2, 3)).forEach { shown.add(all[it]) }
+        val saved = prefs.getString("clock_zones", null)
+        if (saved != null) shown.addAll(saved.split(',').filter { it.isNotBlank() })
+        else {
+            val ids = prefs.getString("clock_cities", null)
+            (ids?.split(',')?.mapNotNull { it.toIntOrNull() }?.filter { it in LEGACY.indices } ?: listOf(0, 1, 2, 3)).forEach { shown.add(LEGACY[it]) }
+        }
         hm = Ui.display(this, "", 84f)
         ss = Ui.display(this, "", 28f, Ui.RED)
         dots = DotsView(this, 60, 1, 4f, 4f)
         infoView = Ui.text(this, "", 11f, Ui.GREY).apply { letterSpacing = 0.16f }
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        val add = outlineBtn(this, "ADD CITY", true, Ui.LINE, Ui.WHITE) { pickCity() }.apply { textSize = 11f; letterSpacing = 0.16f; setPadding(dp(20), 0, dp(20), 0) }
+        val add = outlineBtn(this, T("ADD CITY", "ŞEHİR EKLE"), true, Ui.LINE, Ui.WHITE) { pickCity() }.apply { textSize = 11f; letterSpacing = 0.16f; setPadding(dp(20), 0, dp(20), 0) }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(ToolUi.tabs(this@ClockActivity, 0), LinearLayout.LayoutParams(MATCH, dp(44)))
@@ -961,51 +988,132 @@ class ClockActivity : BaseActivity() {
                     orientation = LinearLayout.VERTICAL
                     addView(list)
                     addView(add, LinearLayout.LayoutParams(WRAP, dp(44)).apply { setMargins(0, dp(14), 0, 0) })
+                    addView(Ui.text(this@ClockActivity, T("Long-press a city to remove it.", "Kaldırmak için şehre basılı tut."), 10f, Ui.GREY),
+                        LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(12), 0, 0) })
                 })
             }, LinearLayout.LayoutParams(MATCH, 0, 1f))
         }
-        ToolUi.screen(this, "CLOCK", ToolUi.dateLabel(), body)
+        ToolUi.screen(this, T("CLOCK", "SAAT"), ToolUi.dateLabel(), body)
         buildList()
         update()
     }
 
     private fun save() {
-        getSharedPreferences("essentiallite_prefs", MODE_PRIVATE).edit()
-            .putString("clock_cities", shown.joinToString(",") { all.indexOf(it).toString() }).apply()
+        prefs.edit().putString("clock_zones", shown.joinToString(",")).apply()
     }
 
+    /** Full-screen search over every time zone: type a city or a country. */
     private fun pickCity() {
-        val free = all.filter { it !in shown }
-        if (free.isEmpty()) { Store.toast(this, "ALL CITIES ADDED"); return }
-        Sheet.show(this, "ADD CITY", null, free.take(6).map { c ->
-            Sheet.Action(c.name, Ui.WHITE) { shown.add(c); save(); buildList(); update() }
-        } + Sheet.Action("CANCEL", Ui.GREY) {})
+        fun dp(v: Int) = ToolUi.dp(this, v)
+        val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val field = android.widget.EditText(this).apply {
+            hint = T("City or country", "Şehir ya da ülke")
+            setHintTextColor(Ui.DIM)
+            setTextColor(Ui.WHITE)
+            textSize = 15f
+            setSingleLine(true)
+            background = Ui.rounded(this@ClockActivity, Ui.SURFACE, 22f, Ui.BORDER)
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+        }
+        val index = ZONES.map { z -> Triple(z, cityOf(z), countryOf(z, loc)) }
+        fun fill(q: String) {
+            results.removeAllViews()
+            val query = q.trim().uppercase(loc)
+            val queryEn = q.trim().uppercase(EN)
+            val hits = index.filter { (z, city, country) ->
+                z !in shown && (query.isEmpty() || city.contains(queryEn) || city.contains(query) || country.contains(query) ||
+                    countryOf(z, EN).contains(queryEn))
+            }.take(60)
+            if (hits.isEmpty()) results.addView(Ui.text(this, T("NO MATCH", "SONUÇ YOK"), 11f, Ui.GREY).apply { setPadding(0, dp(16), 0, 0) })
+            hits.forEach { (z, city, country) ->
+                val now = Calendar.getInstance(TimeZone.getTimeZone(z))
+                results.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(12), 0, dp(12))
+                    addView(LinearLayout(this@ClockActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(Ui.text(this@ClockActivity, city, 13f, Ui.WHITE, bold = true).apply { letterSpacing = 0.12f })
+                        if (country.isNotEmpty()) addView(Ui.text(this@ClockActivity, country, 10f, Ui.GREY).apply { letterSpacing = 0.12f },
+                            LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(4), 0, 0) })
+                    }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                    addView(Ui.display(this@ClockActivity, fmtTime(now), 20f))
+                    setOnClickListener {
+                        shown.add(z); save(); buildList(); update()
+                        dialog.dismiss()
+                    }
+                }, LinearLayout.LayoutParams(MATCH, WRAP))
+                results.addView(View(this).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(MATCH, dp(1)))
+            }
+        }
+        field.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) = fill(e?.toString().orEmpty())
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Ui.BG)
+            setPadding(dp(20), dp(44), dp(20), 0)
+            addView(LinearLayout(this@ClockActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(Ui.kindLabel(this@ClockActivity, T("ADD CITY", "ŞEHİR EKLE")), LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(Ui.text(this@ClockActivity, T("CANCEL", "İPTAL"), 11f, Ui.GREY).apply {
+                    letterSpacing = 0.16f
+                    setPadding(dp(8), dp(12), 0, dp(12))
+                    setOnClickListener { dialog.dismiss() }
+                })
+            })
+            addView(field, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(12), 0, dp(8)) })
+            addView(ScrollView(this@ClockActivity).apply { addView(results) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        }
+        dialog.setContentView(root)
+        fill("")
+        dialog.show()
+        field.requestFocus()
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     }
+
+    private fun fmtTime(c: Calendar): String {
+        val hour = c.get(Calendar.HOUR_OF_DAY)
+        val hh = if (h24) ToolUi.p2(hour.toLong()) else ((hour + 11) % 12 + 1).toString()
+        return hh + ":" + ToolUi.p2(c.get(Calendar.MINUTE).toLong())
+    }
+
+    private fun ampm(c: Calendar) = if (h24) "" else if (c.get(Calendar.HOUR_OF_DAY) < 12) " AM" else " PM"
 
     private fun buildList() {
         fun dp(v: Int) = ToolUi.dp(this, v)
         list.removeAllViews()
         timeViews.clear(); noteViews.clear(); dayViews.clear()
-        for (c in shown) {
+        for (z in shown) {
             val time = Ui.display(this, "", 32f)
             val note = Ui.text(this, "", 10f, Ui.GREY).apply { letterSpacing = 0.14f }
             val dot = View(this)
             timeViews.add(time); noteViews.add(note); dayViews.add(dot)
+            val country = countryOf(z, loc)
             list.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(14), 0, dp(14))
                 addView(LinearLayout(this@ClockActivity).apply {
                     orientation = LinearLayout.VERTICAL
-                    addView(Ui.text(this@ClockActivity, c.name, 13f, Ui.WHITE, bold = true).apply { letterSpacing = 0.14f })
+                    addView(Ui.text(this@ClockActivity, cityOf(z), 13f, Ui.WHITE, bold = true).apply {
+                        letterSpacing = 0.14f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                    })
+                    if (country.isNotEmpty()) addView(Ui.text(this@ClockActivity, country, 10f, Ui.GREY).apply {
+                        letterSpacing = 0.14f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(4), 0, 0) })
                     addView(note, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
                 }, LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { setMargins(0, 0, dp(12), 0) })
                 addView(time)
                 setOnLongClickListener {
-                    Sheet.show(this@ClockActivity, c.name, null, listOf(
-                        Sheet.Action("REMOVE", Ui.RED) { shown.remove(c); save(); buildList(); update() },
-                        Sheet.Action("CANCEL", Ui.GREY) {}
+                    Sheet.show(this@ClockActivity, cityOf(z), null, listOf(
+                        Sheet.Action(T("REMOVE", "KALDIR"), Ui.RED) { shown.remove(z); save(); buildList(); update() },
+                        Sheet.Action(T("CANCEL", "İPTAL"), Ui.GREY) {}
                     ))
                     true
                 }
@@ -1017,35 +1125,36 @@ class ClockActivity : BaseActivity() {
     private fun update() {
         val now = Calendar.getInstance()
         val sec = now.get(Calendar.SECOND)
-        hm.text = ToolUi.p2(now.get(Calendar.HOUR_OF_DAY).toLong()) + ":" + ToolUi.p2(now.get(Calendar.MINUTE).toLong())
-        ss.text = ToolUi.p2(sec.toLong())
+        hm.text = fmtTime(now)
+        ss.text = if (showSec) ToolUi.p2(sec.toLong()) else ampm(now).trim()
         dots.colors = IntArray(60) { i -> if (i < sec) Ui.WHITE else if (i == sec) Ui.RED else Ui.OFF }
         dots.invalidate()
 
         val tz = TimeZone.getDefault()
-        val city = tz.id.substringAfter('/').replace('_', ' ').uppercase(TR)
-        val day = SimpleDateFormat("EEEE · d MMMM", TR).format(now.time).uppercase(TR)
+        val city = tz.id.substringAfter('/').replace('_', ' ').uppercase(loc)
+        val day = SimpleDateFormat("EEEE · d MMMM", loc).format(now.time).uppercase(loc)
         val off = tz.getOffset(now.timeInMillis) / 3_600_000.0
         val utc = "UTC" + (if (off >= 0) "+" else "−") + (if (off % 1.0 == 0.0) abs(off).toInt().toString() else abs(off).toString())
-        infoView.text = "$city · $day · $utc"
+        infoView.text = "$city · $day · $utc" + if (showSec) ampm(now) else ""
 
-        shown.forEachIndexed { i, c ->
-            val z = TimeZone.getTimeZone(c.zone)
+        shown.forEachIndexed { i, zone ->
+            val z = TimeZone.getTimeZone(zone)
             val cal = Calendar.getInstance(z)
             val hour = cal.get(Calendar.HOUR_OF_DAY)
-            timeViews[i].text = ToolUi.p2(hour.toLong()) + ":" + ToolUi.p2(cal.get(Calendar.MINUTE).toLong())
+            timeViews[i].text = fmtTime(cal)
             val diffMin = (z.getOffset(now.timeInMillis) - tz.getOffset(now.timeInMillis)) / 60_000
             val sign = if (diffMin >= 0) "+" else "−"
             val a = abs(diffMin)
-            val rel = if (a % 60 == 0) "$sign${a / 60} H" else "$sign${a / 60}.${a % 60} H"
+            val hu = T("H", "SA")
+            val rel = if (a % 60 == 0) "$sign${a / 60} $hu" else "$sign${a / 60}.${a % 60} $hu"
             val localDay = now.get(Calendar.DAY_OF_YEAR) + now.get(Calendar.YEAR) * 366
             val cityDay = cal.get(Calendar.DAY_OF_YEAR) + cal.get(Calendar.YEAR) * 366
             val dayText = when {
-                cityDay > localDay -> if (hour < 12) "TOMORROW MORNING" else "TOMORROW"
-                cityDay < localDay -> "YESTERDAY"
-                else -> "SAME DAY"
+                cityDay > localDay -> if (hour < 12) T("TOMORROW MORNING", "YARIN SABAH") else T("TOMORROW", "YARIN")
+                cityDay < localDay -> T("YESTERDAY", "DÜN")
+                else -> T("SAME DAY", "AYNI GÜN")
             }
-            noteViews[i].text = "$dayText · $rel"
+            noteViews[i].text = "$dayText · $rel" + ampm(cal)
             dayViews[i].background = Ui.rounded(this, if (hour in 7..18) Ui.WHITE else Ui.LINE, 4f)
         }
     }
@@ -1134,7 +1243,7 @@ class StopwatchActivity : BaseActivity() {
             setOnClickListener { lapOrReset() }
         }
         centerBtn = FrameLayout(this).apply {
-            contentDescription = "Start / stop"
+            contentDescription = T("Start / stop", "Başlat / durdur")
             Ui.pressAnim(this)
             setOnClickListener { toggle() }
         }
@@ -1149,7 +1258,7 @@ class StopwatchActivity : BaseActivity() {
             addView(LinearLayout(this@StopwatchActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.END
-                addView(Ui.text(this@StopwatchActivity, "LAP", 10f, Ui.GREY).apply { letterSpacing = 0.14f })
+                addView(Ui.text(this@StopwatchActivity, T("LAP", "TUR"), 10f, Ui.GREY).apply { letterSpacing = 0.14f })
                 addView(lapCount)
             }, LinearLayout.LayoutParams(dp(88), WRAP))
         }
@@ -1166,7 +1275,7 @@ class StopwatchActivity : BaseActivity() {
                 addView(lapsBox)
             }, LinearLayout.LayoutParams(MATCH, 0, 1f))
         }
-        stateView = ToolUi.screen(this, "STOPWATCH", "READY", body)
+        stateView = ToolUi.screen(this, T("STOPWATCH", "KRONOMETRE"), T("READY", "HAZIR"), body)
         update()
         renderControls()
         renderLaps()
@@ -1209,11 +1318,11 @@ class StopwatchActivity : BaseActivity() {
         ring.invalidate()
         mainView.text = ToolUi.p2(e / 60000) + ":" + ToolUi.p2(sec.toLong())
         csView.text = "." + ToolUi.p2(e % 1000 / 10)
-        stateView.text = if (running) "RUNNING" else if (e > 0) "STOPPED" else "READY"
+        stateView.text = if (running) T("RUNNING", "ÇALIŞIYOR") else if (e > 0) T("STOPPED", "DURDU") else T("READY", "HAZIR")
     }
 
     private fun renderControls() {
-        leftBtn.text = if (running) "LAP" else "RESET"
+        leftBtn.text = if (running) T("LAP", "TUR") else T("RESET", "SIFIRLA")
         leftBtn.isEnabled = running || elapsed() > 0
         leftBtn.alpha = if (leftBtn.isEnabled) 1f else 0.35f
         centerBtn.background = GradientDrawable().apply {
@@ -1233,7 +1342,7 @@ class StopwatchActivity : BaseActivity() {
         fun dp(v: Int) = ToolUi.dp(this, v)
         lapsBox.removeAllViews()
         if (laps.isEmpty()) {
-            lapsBox.addView(Ui.text(this, "NO LAPS · TAP LAP WHILE RUNNING", 10f, Ui.GREY).apply {
+            lapsBox.addView(Ui.text(this, T("NO LAPS · TAP LAP WHILE RUNNING", "TUR YOK · ÇALIŞIRKEN TUR'A DOKUN"), 10f, Ui.GREY).apply {
                 letterSpacing = 0.16f
                 setPadding(0, dp(18), 0, 0)
             })
@@ -1244,13 +1353,14 @@ class StopwatchActivity : BaseActivity() {
         val slow = splits.maxOrNull()
         for (i in laps.indices.reversed()) {
             val (split, total) = laps[i]
-            val mark = if (laps.size < 3) "" else if (split == fast) "FASTEST" else if (split == slow) "SLOWEST" else ""
+            val fastLbl = T("FASTEST", "EN HIZLI")
+            val mark = if (laps.size < 3) "" else if (split == fast) fastLbl else if (split == slow) T("SLOWEST", "EN YAVAŞ") else ""
             lapsBox.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(11), 0, dp(11))
                 addView(Ui.text(this@StopwatchActivity, ToolUi.p2((i + 1).toLong()), 12f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(dp(56), WRAP))
-                addView(Ui.text(this@StopwatchActivity, mark, 12f, if (mark == "FASTEST") Ui.WHITE else Ui.RED).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(Ui.text(this@StopwatchActivity, mark, 12f, if (mark == fastLbl) Ui.WHITE else Ui.RED).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(Ui.text(this@StopwatchActivity, "+" + fmt(split), 12f, Ui.GREY).apply { letterSpacing = 0.1f; gravity = Gravity.END }, LinearLayout.LayoutParams(dp(96), WRAP))
                 addView(Ui.text(this@StopwatchActivity, fmt(total), 12f, Ui.WHITE).apply { letterSpacing = 0.1f; gravity = Gravity.END }, LinearLayout.LayoutParams(dp(92), WRAP))
             })
@@ -1302,10 +1412,10 @@ class CalcActivity : BaseActivity() {
             addView(display, LinearLayout.LayoutParams(MATCH, 0, 1f))
             addView(keysBox, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(16), 0, 0) })
         }
-        val right = ToolUi.screen(this, "CALC", "", body, topGap = 16)
+        val right = ToolUi.screen(this, T("CALC", "HESAP"), "", body, topGap = 16)
         right.apply {
-            val s = SpannableStringBuilder("ADVANCED →")
-            s.setSpan(ForegroundColorSpan(Ui.RED), 9, 10, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val s = SpannableStringBuilder(T("ADVANCED →", "GELİŞMİŞ →"))
+            s.setSpan(ForegroundColorSpan(Ui.RED), s.length - 1, s.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             text = s
             setTextColor(Ui.WHITE)
             letterSpacing = 0.14f

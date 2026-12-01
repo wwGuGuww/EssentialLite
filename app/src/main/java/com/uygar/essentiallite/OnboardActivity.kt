@@ -42,35 +42,36 @@ class OnboardActivity : BaseActivity() {
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     private fun accessOk() = AccessSetupActivity.isServiceOn(this)
     private fun overlayOk() = AndroidSettings.canDrawOverlays(this)
-    private fun shizukuOk() = try { Shot.ready() } catch (e: Throwable) { false }
+    private fun shizukuOk() = try { Shot.shizuku() } catch (e: Throwable) { false }
     private fun assistantOk() = android.provider.Settings.Secure.getString(contentResolver, "assistant")?.contains(packageName) == true
 
     private fun steps(): List<Triple<String, String, () -> Boolean>> = listOf(
-        Triple("SHIZUKU", "Needed to take screenshots. Open Shizuku, tap Start, then grant permission.") { shizukuOk() },
-        Triple("ACCESSIBILITY", "For the volume-key quick-access panel. Just opening Essential Lite is enough.") { accessOk() },
-        Triple("DISPLAY OVER APPS", "So the panel can open over other apps.") { overlayOk() },
-        Triple("MICROPHONE", "For voice memos.") { micOk() },
-        Triple("NOTIFICATION", "So reminders ring on time.") { notifOk() },
-        Triple("ASSISTANT", "Optional. Long-press the power button to open the quick-access panel.") { assistantOk() }
+        Triple("SHIZUKU", if (Build.VERSION.SDK_INT >= 30) T("Optional. Only for dimming the screen from the PC and quieter volume-key shortcuts.", "İsteğe bağlı. Yalnızca ekranı PC'den karartmak ve daha sessiz ses tuşu kısayolları için.")
+        else T("Needed to take screenshots. Open Shizuku, tap Start, then grant permission.", "Ekran görüntüsü almak için gerekli. Shizuku'yu aç, Başlat'a dokun, sonra izni ver.")) { shizukuOk() },
+        Triple("ACCESSIBILITY", T("For screenshots and the volume-key quick-access panel. Just opening Dotmatter is enough.", "Ekran görüntüleri ve ses tuşuyla hızlı erişim paneli için. Dotmatter'ı açmak yeterli.")) { accessOk() },
+        Triple("DISPLAY OVER APPS", T("So the panel can open over other apps.", "Panelin diğer uygulamaların üstünde açılabilmesi için.")) { overlayOk() },
+        Triple("MICROPHONE", T("For voice memos.", "Ses kayıtları için.")) { micOk() },
+        Triple("NOTIFICATION", T("So reminders ring on time.", "Hatırlatıcılar zamanında çalsın diye.")) { notifOk() },
+        Triple("ASSISTANT", T("Optional. Long-press the power button to open the quick-access panel.", "İsteğe bağlı. Hızlı erişim panelini açmak için güç düğmesine uzun bas.")) { assistantOk() }
     )
 
     private fun render() {
         content.removeAllViews()
         content.setPadding(dp(20), dp(44), dp(20), dp(32))
         content.addView(Ui.brand(this), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        content.addView(Ui.kindLabel(this, "SETUP").apply { setPadding(0, dp(28), 0, 0) })
-        content.addView(Ui.text(this, "A few permissions and settings. All optional, but screenshots need Shizuku.", 12f, Ui.GREY2).apply {
+        content.addView(Ui.kindLabel(this, T("SETUP", "KURULUM")).apply { setPadding(0, dp(28), 0, 0) })
+        content.addView(Ui.text(this, T("A few permissions and settings. All optional; screenshots use the accessibility service.", "Birkaç izin ve ayar. Hepsi isteğe bağlı; ekran görüntüleri erişilebilirlik hizmetini kullanır."), 12f, Ui.GREY2).apply {
             setLineSpacing(0f, 1.3f)
             setPadding(0, dp(10), 0, dp(20))
         })
         val all = steps()
         all.forEachIndexed { i, (title, sub, ok) -> content.addView(stepCard(i + 1, title, sub, ok())) }
         val done = all.count { it.third() }
-        content.addView(Ui.text(this, "$done / ${all.size} done", 11f, Ui.GREY).apply {
+        content.addView(Ui.text(this, T("$done / ${all.size} done", "$done / ${all.size} tamam"), 11f, Ui.GREY).apply {
             letterSpacing = 0.14f
             setPadding(0, dp(18), 0, dp(14))
         })
-        content.addView(Ui.pill(this, if (done == all.size) "FINISH" else "SKIP FOR NOW") { finishOnboarding() },
+        content.addView(Ui.pill(this, if (done == all.size) T("FINISH", "BİTİR") else T("SKIP FOR NOW", "ŞİMDİLİK ATLA")) { finishOnboarding() },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
 
@@ -84,15 +85,15 @@ class OnboardActivity : BaseActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(Ui.text(this@OnboardActivity, "%02d".format(n), 13f, Ui.GREY, bold = true),
                     LinearLayout.LayoutParams(dp(34), LinearLayout.LayoutParams.WRAP_CONTENT))
-                addView(Ui.kindLabel(this@OnboardActivity, title), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(Ui.text(this@OnboardActivity, if (ok) "OK" else "WAITING", 10f, if (ok) Ui.WHITE else Ui.RED, bold = true)
+                addView(Ui.kindLabel(this@OnboardActivity, when (title) { "ACCESSIBILITY" -> T("ACCESSIBILITY", "ERİŞİLEBİLİRLİK"); "DISPLAY OVER APPS" -> T("DISPLAY OVER APPS", "DİĞER UYGULAMALARIN ÜSTÜNDE"); "MICROPHONE" -> T("MICROPHONE", "MİKROFON"); "NOTIFICATION" -> T("NOTIFICATION", "BİLDİRİM"); "ASSISTANT" -> T("ASSISTANT", "ASİSTAN"); else -> title }), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(Ui.text(this@OnboardActivity, if (ok) T("OK", "TAMAM") else T("WAITING", "BEKLİYOR"), 10f, if (ok) Ui.WHITE else Ui.RED, bold = true)
                     .apply { letterSpacing = 0.14f })
             })
             addView(Ui.text(this@OnboardActivity, sub, 12f, Ui.GREY2).apply {
                 setLineSpacing(0f, 1.25f)
                 setPadding(dp(34), dp(8), 0, 0)
             })
-            if (!ok) addView(Ui.text(this@OnboardActivity, "OPEN", 11f, Ui.WHITE, bold = true).apply {
+            if (!ok) addView(Ui.text(this@OnboardActivity, T("OPEN", "AÇ"), 11f, Ui.WHITE, bold = true).apply {
                 letterSpacing = 0.16f
                 gravity = Gravity.CENTER
                 background = Ui.rounded(this@OnboardActivity, Color.TRANSPARENT, 20f, Ui.LINE)
@@ -111,7 +112,7 @@ class OnboardActivity : BaseActivity() {
             "SHIZUKU" -> {
                 val launch = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
                 if (launch != null) startActivity(launch)
-                else Store.toast(this, "SHIZUKU NOT INSTALLED")
+                else Store.toast(this, T("SHIZUKU NOT INSTALLED", "SHIZUKU YÜKLÜ DEĞİL"))
             }
             "ACCESSIBILITY" -> startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
             "DISPLAY OVER APPS" -> startActivity(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))

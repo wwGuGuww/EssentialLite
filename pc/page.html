@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Essential Lite — PC</title>
+<title>Dotmatter — PC</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -32,8 +32,8 @@ header{flex:none;height:52px;display:flex;align-items:center;gap:24px;padding:0 
 
 <!-- Pairing -->
 <div id="vPair" class="view on">
-<header><span class="pill" style="flex:1;max-width:420px"><span class="red">●</span>essential.link</span>
-<span style="margin-left:auto;font-size:11px;letter-spacing:.16em;color:var(--grey)">ESSENTIAL <span class="red">●</span> LITE · PC</span></header>
+<header><span class="pill" style="flex:1;max-width:420px"><span class="red">●</span>dotmatter.link</span>
+<span style="margin-left:auto;font-size:11px;letter-spacing:.16em;color:var(--grey)">DOT <span class="red">●</span> MATTER · PC</span></header>
 <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 520px">
 <section style="padding:64px 72px 40px;display:flex;flex-direction:column;justify-content:space-between;animation:riseIn 600ms 60ms backwards">
 <div><div style="font-size:12px;letter-spacing:.22em;color:var(--grey)"><span class="red" style="animation:breathe 2.4s infinite">●</span> TELEFON ↔ PC</div>
@@ -56,7 +56,7 @@ header{flex:none;height:52px;display:flex;align-items:center;gap:24px;padding:0 
 
 <!-- Oturum -->
 <div id="vSess" class="view">
-<header><span class="pill" style="flex:1;max-width:420px"><span class="red">●</span>essential.link / oturum</span>
+<header><span class="pill" style="flex:1;max-width:420px"><span class="red">●</span>dotmatter.link / oturum</span>
 <span style="margin-left:auto;font-size:11px;letter-spacing:.16em;color:var(--grey)"><span class="red" style="animation:breathe 2s infinite">●</span> END-TO-END ENCRYPTED · <span id="ping">--</span> MS</span></header>
 <div style="flex:1;min-height:0;display:grid;grid-template-columns:260px 1fr 400px">
 <aside style="border-right:1px solid var(--b);padding:24px 20px;display:flex;flex-direction:column;gap:22px;animation:riseIn 520ms 40ms backwards">
@@ -97,7 +97,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let st = { status: 'wait', notifs: [], ping: 0 }, qrInfo = null, navIdx = 0, controlOn = false, files = {}, replying = null;
 
-const STEPS = ['On the phone: Essential Lite → Tools → PC link', 'Tap “Connect with QR” and frame this code', 'Confirm the 6-digit code on the phone matches the one here'];
+const STEPS = ['On the phone: Dotmatter → Tools → PC link', 'Tap “Connect with QR” and frame this code', 'Confirm the 6-digit code on the phone matches the one here'];
 function renderSteps() {
   const idx = st.status === 'confirm' ? 2 : 1;
   $('steps').innerHTML = STEPS.map((l, i) => `<li style="display:flex;align-items:center;gap:20px;padding:18px 0;border-top:1px solid #1E1E1E"><span style="width:14px;height:14px;border-radius:50%;border:1px solid ${i <= idx ? '#F0303A' : '#333'};background:${i < idx ? '#F0303A' : 'transparent'}"></span><span class="red" style="font-size:12px;letter-spacing:.16em;width:28px">0${i + 1}</span><span style="font-size:15px;letter-spacing:.06em;line-height:1.5;color:${i <= idx ? '#fff' : '#8C8C8C'}">${l}</span></li>`).join('');

@@ -146,9 +146,9 @@ object Ui {
         }
     }
 
-    /** Üst başlık: "ESSENTIAL ● LITE" (nokta ve LITE kırmızı). */
+    /** Üst başlık: "DOT ● MATTER" (nokta ve LITE kırmızı). */
     fun brand(ctx: Context): TextView {
-        val s = SpannableStringBuilder("ESSENTIAL ● LITE")
+        val s = SpannableStringBuilder("DOT ● MATTER")
         val i = s.indexOf("●")
         s.setSpan(ForegroundColorSpan(RED), i, s.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text(ctx, "", 12f, WHITE, bold = true).apply {

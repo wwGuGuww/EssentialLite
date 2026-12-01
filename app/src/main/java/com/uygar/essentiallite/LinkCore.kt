@@ -171,7 +171,7 @@ object Link {
                 }
             } catch (e: Exception) {
                 if (my == epoch) {
-                    note = if (st == St.CONNECTING) "COULDN'T REACH PC" else ""
+                    note = if (st == St.CONNECTING) T("COULDN'T REACH PC", "PC'YE ULAŞILAMADI") else ""
                     dropped(my)
                 }
             }
@@ -296,7 +296,7 @@ object Link {
         val name = m.optString("name", "dosya").replace(Regex("""[\\/:*?"<>|]"""), "_")
         val cv = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.RELATIVE_PATH, "Download/EssentialLite")
+            put(MediaStore.Downloads.RELATIVE_PATH, "Download/Dotmatter")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: return
@@ -314,8 +314,8 @@ object Link {
         val f = synchronized(incoming) { incoming.remove(m.optString("id")) } ?: return
         runCatching { f.os.close() }
         ctx.contentResolver.update(f.uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
-        addRecent(ctx, Transfer(f.name, sizeText(f.size) + "· DOWNLOADS/ESSENTIALLITE", System.currentTimeMillis(), false))
-        LinkService.notify(ctx, "FILE RECEIVED", f.name)
+        addRecent(ctx, Transfer(f.name, sizeText(f.size) + "· DOWNLOADS/DOTMATTER", System.currentTimeMillis(), false))
+        LinkService.notify(ctx, T("FILE RECEIVED", "DOSYA ALINDI"), f.name)
         changed()
     }
 
@@ -375,7 +375,7 @@ class LinkService : Service() {
         fun channel(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CH) == null)
-                nm.createNotificationChannel(NotificationChannel(CH, "PC link", NotificationManager.IMPORTANCE_LOW))
+                nm.createNotificationChannel(NotificationChannel(CH, T("PC link", "PC bağlantısı"), NotificationManager.IMPORTANCE_LOW))
         }
 
         fun notify(ctx: Context, title: String, text: String) {
@@ -413,11 +413,11 @@ class LinkService : Service() {
         val stop = PendingIntent.getBroadcast(this, 1, Intent(this, LinkStopReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CH)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("PC LINK")
-            .setContentText(if (Link.pcName.isNotEmpty()) "${Link.pcName} · encrypted" else "Connecting…")
+            .setContentTitle(T("PC LINK", "PC BAĞLANTISI"))
+            .setContentText(if (Link.pcName.isNotEmpty()) T("${Link.pcName} · encrypted", "${Link.pcName} · şifreli") else T("Connecting…", "Bağlanıyor…"))
             .setContentIntent(pi)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "STOP", stop).build())
+            .addAction(Notification.Action.Builder(null, T("STOP", "DURDUR"), stop).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(ID, n)

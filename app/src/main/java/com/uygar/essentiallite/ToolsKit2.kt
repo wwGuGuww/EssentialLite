@@ -223,8 +223,8 @@ class LevelActivity : BaseActivity(), SensorEventListener {
             addView(bars, LinearLayout.LayoutParams(0, dp(8), 1f))
         }
 
-        val calibrate = outlineBtn(this, "CALIBRATE", true, Ui.WHITE, Ui.WHITE) { cx = rx; cy = ry; update() }
-        val reset = outlineBtn(this, "RESET", false, Ui.LINE, Ui.GREY) { cx = 0f; cy = 0f; update() }
+        val calibrate = outlineBtn(this, T("CALIBRATE", "KALİBRE ET"), true, Ui.WHITE, Ui.WHITE) { cx = rx; cy = ry; update() }
+        val reset = outlineBtn(this, T("RESET", "SIFIRLA"), false, Ui.LINE, Ui.GREY) { cx = 0f; cy = 0f; update() }
 
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -239,13 +239,13 @@ class LevelActivity : BaseActivity(), SensorEventListener {
                 addView(reset, LinearLayout.LayoutParams(dp(120), dp(56)))
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(16), 0, 0) })
         }
-        stateView = ToolUi.screen(this, "SPIRIT LEVEL", "TILTED", ScrollView(this).apply {
+        stateView = ToolUi.screen(this, T("SPIRIT LEVEL", "SU TERAZİSİ"), T("TILTED", "EĞİK"), ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             addView(body)
         })
         if (sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) == null) {
-            stateView.text = "NO SENSOR"
+            stateView.text = T("NO SENSOR", "SENSÖR YOK")
         }
         update()
     }
@@ -261,7 +261,7 @@ class LevelActivity : BaseActivity(), SensorEventListener {
         axView.text = fmt(x) + "°"
         ayView.text = fmt(y) + "°"
         if (sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null) {
-            stateView.text = if (level) "● FLAT" else "TILTED"
+            stateView.text = if (level) T("● FLAT", "● DÜZ") else T("TILTED", "EĞİK")
             stateView.setTextColor(if (level) Ui.WHITE else Ui.GREY)
         }
         field.bx = x * 0.55f
@@ -305,7 +305,7 @@ object BatteryWatch {
     const val ACTION = "com.uygar.essentiallite.BATT_SAMPLE"
     private const val CHANNEL = "battery"
     private const val NOTE_ID = 7001
-    private const val LIMIT = 80
+    fun limitPct(ctx: Context): Int = ctx.getSharedPreferences("essentiallite_prefs", Context.MODE_PRIVATE).getInt("batt_limit_pct", 80)
 
     class Snap(
         val level: Int, val charging: Boolean, val tempC: Double, val volt: Double,
@@ -377,13 +377,13 @@ object BatteryWatch {
     fun check(ctx: Context) {
         val s = snapshot(ctx)
         if (!s.charging) { Prefs.set(ctx, "batt_notified", false); return }
-        if (!limitOn(ctx) || s.level < LIMIT || Prefs.get(ctx, "batt_notified", false)) return
+        if (!limitOn(ctx) || s.level < limitPct(ctx) || Prefs.get(ctx, "batt_notified", false)) return
         Prefs.set(ctx, "batt_notified", true)
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Battery", NotificationManager.IMPORTANCE_DEFAULT))
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, T("Battery", "Pil"), NotificationManager.IMPORTANCE_DEFAULT))
         val n = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(ctx)
         runCatching {
-            nm.notify(NOTE_ID, n.setSmallIcon(R.drawable.ic_notif).setContentTitle("CHARGE $LIMIT%").setContentText("Battery ${s.level}%. Time to stop charging.").setAutoCancel(true).build())
+            nm.notify(NOTE_ID, n.setSmallIcon(R.drawable.ic_notif).setContentTitle(T("CHARGE ${limitPct(ctx)}%", "ŞARJ ${limitPct(ctx)}%")).setContentText(T("Battery ${s.level}%. Time to stop charging.", "Pil ${s.level}%. Şarjı kesme zamanı.")).setAutoCancel(true).build())
         }
     }
 }
@@ -442,12 +442,12 @@ class BatteryActivity : BaseActivity() {
         BatteryWatch.schedule(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         snap = BatteryWatch.snapshot(this)
-        val right = ToolUi.screen(this, "BATTERY", "", ScrollView(this).apply {
+        val right = ToolUi.screen(this, T("BATTERY", "PİL"), "", ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             addView(content)
         })
-        right.text = if (snap.charging) "⚡ CHARGING" else "NOT CHARGING"
+        right.text = if (snap.charging) T("⚡ CHARGING", "⚡ ŞARJ OLUYOR") else T("NOT CHARGING", "ŞARJ OLMUYOR")
         right.setTextColor(if (snap.charging) Ui.WHITE else Ui.GREY)
         right.textSize = 11f
         build()
@@ -456,7 +456,7 @@ class BatteryActivity : BaseActivity() {
     private fun spaced(n: Long): String = n.toString().reversed().chunked(3).joinToString(" ").reversed()
 
     private fun remainText(m: Long?): String =
-        if (m == null || m <= 0) "—" else if (m >= 60) "~${m / 60} SA ${m % 60} DK" else "~$m DK"
+        if (m == null || m <= 0) "—" else if (m >= 60) "~${m / 60} ${T("H", "SA")} ${m % 60} ${T("MIN", "DK")}" else "~$m ${T("MIN", "DK")}"
 
     private fun build() {
         fun dp(v: Int) = ToolUi.dp(this, v)
@@ -477,7 +477,7 @@ class BatteryActivity : BaseActivity() {
             addView(LinearLayout(this@BatteryActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.END
-                addView(Ui.text(this@BatteryActivity, if (s.charging) "TO FULL" else "LEFT", 11f, Ui.GREY).apply { letterSpacing = 0.12f })
+                addView(Ui.text(this@BatteryActivity, if (s.charging) T("TO FULL", "DOLUMA") else T("LEFT", "KALAN"), 11f, Ui.GREY).apply { letterSpacing = 0.12f })
                 addView(Ui.text(this@BatteryActivity, remainText(s.remainMin), 11f, Ui.WHITE).apply { letterSpacing = 0.12f })
             })
         }, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -490,15 +490,15 @@ class BatteryActivity : BaseActivity() {
         }
         val healthLabel = when {
             health == null -> "—"
-            health >= 80 -> "GOOD"
-            health >= 60 -> "MEDIUM"
-            else -> "WEAK"
+            health >= 80 -> T("GOOD", "İYİ")
+            health >= 60 -> T("MEDIUM", "ORTA")
+            else -> T("WEAK", "ZAYIF")
         }
         val stats = listOf(
-            "CAPACITY" to if (s.fullMah != null && s.designMah != null) "${spaced(s.fullMah.roundToInt().toLong())} / ${spaced(s.designMah.roundToInt().toLong())}" else "—",
-            "CHARGE CYCLES" to if (s.cycles >= 0) s.cycles.toString() else "—",
-            "TEMPERATURE" to String.format(java.util.Locale.US, "%.1f", s.tempC) + "°C",
-            "VOLTAGE" to String.format(java.util.Locale.US, "%.2f", s.volt) + " V"
+            T("CAPACITY", "KAPASİTE") to if (s.fullMah != null && s.designMah != null) "${spaced(s.fullMah.roundToInt().toLong())} / ${spaced(s.designMah.roundToInt().toLong())}" else "—",
+            T("CHARGE CYCLES", "ŞARJ DÖNGÜSÜ") to if (s.cycles >= 0) s.cycles.toString() else "—",
+            T("TEMPERATURE", "SICAKLIK") to String.format(java.util.Locale.US, "%.1f", s.tempC) + "°C",
+            T("VOLTAGE", "VOLTAJ") to String.format(java.util.Locale.US, "%.2f", s.volt) + " V"
         )
         val statGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -525,7 +525,7 @@ class BatteryActivity : BaseActivity() {
                 gravity = Gravity.BOTTOM
                 addView(LinearLayout(this@BatteryActivity).apply {
                     orientation = LinearLayout.VERTICAL
-                    addView(Ui.text(this@BatteryActivity, "BATTERY HEALTH", 10f, Ui.GREY).apply { letterSpacing = 0.18f })
+                    addView(Ui.text(this@BatteryActivity, T("BATTERY HEALTH", "PİL SAĞLIĞI"), 10f, Ui.GREY).apply { letterSpacing = 0.18f })
                     addView(LinearLayout(this@BatteryActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.BOTTOM
@@ -553,7 +553,7 @@ class BatteryActivity : BaseActivity() {
         content.addView(View(this).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(MATCH, dp(1)).apply { setMargins(0, dp(14), 0, 0) })
         val note = Ui.text(this, "", 10f, Ui.GREY).apply { letterSpacing = 0.08f; setLineSpacing(0f, 1.2f) }
         fun refreshNote() {
-            note.text = if (limit) "You get a notification at 80%. You decide when to stop charging." else "Off. No notifications."
+            note.text = if (limit) T("You get a notification at ${BatteryWatch.limitPct(this)}%. You decide when to stop charging.", "%${BatteryWatch.limitPct(this)} seviyesinde bildirim alırsın. Şarjı ne zaman keseceğine sen karar verirsin.") else T("Off. No notifications.", "Kapalı. Bildirim yok.")
         }
         refreshNote()
         content.addView(LinearLayout(this).apply {
@@ -562,7 +562,7 @@ class BatteryActivity : BaseActivity() {
             setPadding(0, dp(10), 0, 0)
             addView(LinearLayout(this@BatteryActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(Ui.text(this@BatteryActivity, "CHARGE LIMIT · 80%", 12f, Ui.WHITE, bold = true).apply { letterSpacing = 0.1f })
+                addView(Ui.text(this@BatteryActivity, T("CHARGE LIMIT · ${BatteryWatch.limitPct(this@BatteryActivity)}%", "ŞARJ SINIRI · %${BatteryWatch.limitPct(this@BatteryActivity)}"), 12f, Ui.WHITE, bold = true).apply { letterSpacing = 0.1f })
                 addView(note, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(DesignSwitch(this@BatteryActivity, limit) { on ->
@@ -600,7 +600,7 @@ class BatteryActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             background = Ui.rounded(this@BatteryActivity, Color.TRANSPARENT, 20f, Ui.LINE)
             clipToOutline = true
-            listOf("24 H" to 0, "7 DAYS" to 1).forEach { (label, idx) ->
+            listOf(T("24 H", "24 SA") to 0, T("7 DAYS", "7 GÜN") to 1).forEach { (label, idx) ->
                 val sel = range == idx
                 addView(Ui.text(this@BatteryActivity, label, 10.5f, if (sel) Ui.WHITE else Ui.GREY, bold = true).apply {
                     gravity = Gravity.CENTER
@@ -616,15 +616,15 @@ class BatteryActivity : BaseActivity() {
             addView(LinearLayout(this@BatteryActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(Ui.text(this@BatteryActivity, "CHARGE HISTORY", 10f, Ui.GREY).apply { letterSpacing = 0.18f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(Ui.text(this@BatteryActivity, T("CHARGE HISTORY", "ŞARJ GEÇMİŞİ"), 10f, Ui.GREY).apply { letterSpacing = 0.18f }, LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(seg)
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, 0, 0, dp(10)) })
             addView(dots, LinearLayout.LayoutParams(MATCH, dp(rows * 4)))
             addView(LinearLayout(this@BatteryActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
-                val l = if (range == 0) "−24 H" else "−7 DAYS"
-                val m = if (range == 0) "−12 H" else "−3 DAYS"
-                for ((i, t) in listOf(l, m, "NOW").withIndex()) {
+                val l = if (range == 0) T("−24 H", "−24 SA") else T("−7 DAYS", "−7 GÜN")
+                val m = if (range == 0) T("−12 H", "−12 SA") else T("−3 DAYS", "−3 GÜN")
+                for ((i, t) in listOf(l, m, T("NOW", "ŞİMDİ")).withIndex()) {
                     addView(Ui.text(this@BatteryActivity, t, 10f, Ui.PROG).apply {
                         letterSpacing = 0.14f
                         gravity = if (i == 0) Gravity.START else if (i == 1) Gravity.CENTER_HORIZONTAL else Gravity.END

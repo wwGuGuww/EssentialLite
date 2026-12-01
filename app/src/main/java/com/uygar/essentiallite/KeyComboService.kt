@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
 
@@ -111,6 +112,41 @@ class KeyComboService : AccessibilityService() {
         main.post { if (panel == null) togglePanel() }
     }
 
+    /**
+     * Screen capture without Shizuku. Blocks until the system answers, so call it from a background thread.
+     * Windows that block screenshots (banking apps and the like) come out black.
+     */
+    @androidx.annotation.RequiresApi(30)
+    fun screenshot(): Bitmap? {
+        Thread.sleep(120) // a panel that was just removed must not be in the picture
+        val done = java.util.concurrent.CountDownLatch(1)
+        var out: Bitmap? = null
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, worker, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val buffer = result.hardwareBuffer
+                    out = runCatching {
+                        Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                    }.getOrNull()
+                    buffer.close()
+                    done.countDown()
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    AppLog.e(this@KeyComboService, "SCREEN: accessibility screenshot failed, code=$errorCode")
+                    done.countDown()
+                }
+            })
+            done.await(3, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (e: Throwable) {
+            AppLog.e(this, "SCREEN: accessibility screenshot error ${e.javaClass.simpleName}")
+        } finally {
+            worker.shutdown()
+        }
+        return out
+    }
+
     // ---------- PC'den uzaktan kontrol (PC bağlantısı) ----------
 
     /** Ekranda (x1,y1)'den (x2,y2)'ye [ms] sürede bir dokunuş çizer; aynı nokta ise dokunma / uzun basma olur. */
@@ -193,7 +229,7 @@ class KeyComboService : AccessibilityService() {
         }
 
         // Shizuku yoksa ses tuşlarına dokunmadan normal davran.
-        if (!Shot.ready()) return false
+        if (!Shot.shizuku()) return false
 
         if (down && event.repeatCount == 0) {
             // Birlikte basış olabilir diye kısa süre beklenir; tek basışsa sonra yeniden gönderilir.
@@ -232,7 +268,7 @@ class KeyComboService : AccessibilityService() {
             return
         }
         if (!android.provider.Settings.canDrawOverlays(this)) {
-            Store.toast(this, "DISPLAY-OVER-APPS PERMISSION NEEDED")
+            Store.toast(this, T("DISPLAY-OVER-APPS PERMISSION NEEDED", "DİĞER UYGULAMALARIN ÜSTÜNDE GÖSTERME İZNİ GEREKLİ"))
             return
         }
         try {
@@ -244,7 +280,7 @@ class KeyComboService : AccessibilityService() {
                     main.post {
                         if (panel == null) {
                             try { openPanel() } catch (e: Throwable) {
-                                Store.toast(this, "PANEL ERROR: ${e.javaClass.simpleName}")
+                                Store.toast(this, T("PANEL ERROR: ${e.javaClass.simpleName}", "PANEL HATASI: ${e.javaClass.simpleName}"))
                             }
                             if (bmp != null) readPanelText(bmp)
                         }
@@ -253,7 +289,7 @@ class KeyComboService : AccessibilityService() {
             } else openPanel()
         } catch (e: Throwable) {
             android.util.Log.e("KeyCombo", "panel error", e)
-            Store.toast(this, "PANEL ERROR: ${e.javaClass.simpleName}")
+            Store.toast(this, T("PANEL ERROR: ${e.javaClass.simpleName}", "PANEL HATASI: ${e.javaClass.simpleName}"))
         }
     }
 
@@ -287,7 +323,7 @@ class KeyComboService : AccessibilityService() {
                 if (text.isNotEmpty()) {
                     (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                         .setPrimaryClip(android.content.ClipData.newPlainText("EL", text))
-                    Store.toast(this@KeyComboService, "COPIED")
+                    Store.toast(this@KeyComboService, T("COPIED", "KOPYALANDI"))
                     pick?.clearSelection()
                 }
             }
@@ -296,7 +332,7 @@ class KeyComboService : AccessibilityService() {
             onQrCopy = { raw ->
                 (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                     .setPrimaryClip(android.content.ClipData.newPlainText("EL", raw))
-                Store.toast(this@KeyComboService, "COPIED")
+                Store.toast(this@KeyComboService, T("COPIED", "KOPYALANDI"))
             }
         }
         wm().addView(pk, ov(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -304,15 +340,19 @@ class KeyComboService : AccessibilityService() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS))
         pick = pk
         val c = FrameLayout(this).apply {
-            setPadding(dp(12), 0, dp(12), dp(24))
+            setPadding(0, 0, 0, dp(20))
             visibility = View.GONE
         }
-        wm().addView(c, ov(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
+        wm().addView(c, panelParams(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
         stageScrim = s
         stageContainer = c
         panelFocusable = false
     }
+
+    private fun panelWidth() = minOf(resources.displayMetrics.widthPixels - dp(56), dp(340))
+
+    private fun panelParams(flags: Int) = ov(panelWidth(),
+        WindowManager.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, flags)
 
     /** Açılış: perde solarak koyulaşır; panel 56 dp yukarıdan, %94 ölçekten %100'e 340 ms'de gelir. */
     private fun openPanel() {
@@ -370,8 +410,7 @@ class KeyComboService : AccessibilityService() {
         if (panelFocusable) {
             panelFocusable = false
             runCatching {
-                wm().updateViewLayout(c, ov(WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
+                wm().updateViewLayout(c, panelParams(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE))
             }
         }
     }
@@ -400,10 +439,123 @@ class KeyComboService : AccessibilityService() {
         gravity = Gravity.CENTER_VERTICAL
         addView(if (title.isEmpty()) Ui.brand(this@KeyComboService) else Ui.kindLabel(this@KeyComboService, title),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(DotIcon(this@KeyComboService, Ui.ICON_CLOSE, Ui.GREY).apply {
-            Ui.pressAnim(this)
-            setOnClickListener { onClose() }
+        addView(iconButton(LineIcon.Kind.CLOSE, T("Close", "Kapat"), onClose))
+    }
+
+    private fun iconButton(kind: LineIcon.Kind, label: String, onClick: () -> Unit) = FrameLayout(this).apply {
+        contentDescription = label
+        addView(LineIcon(this@KeyComboService, kind, Ui.GREY, 18),
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(dp(44), dp(40))
+        Ui.pressAnim(this)
+        setOnClickListener { onClick() }
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = Ui.rounded(this@KeyComboService, Ui.BG, 24f, Ui.BORDER2)
+        setPadding(dp(14), dp(4), dp(10), dp(14))
+    }
+
+    private fun smallTile(label: String, icon: LineIcon.Kind, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = Ui.rounded(this@KeyComboService, Ui.SURFACE2, 16f)
+        addView(LineIcon(this@KeyComboService, icon))
+        addView(Ui.text(this@KeyComboService, label, 9f, Ui.WHITE).apply {
+            letterSpacing = 0.1f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, 0)
         })
+        layoutParams = LinearLayout.LayoutParams(0, dp(58), 1f).apply { setMargins(dp(3), 0, dp(3), 0) }
+        Ui.pressAnim(this)
+        setOnClickListener { onClick() }
+    }
+
+    /** A scroll view that grows with its content up to [maxHeight] pixels. */
+    private fun cappedScroll(content: View, maxHeight: Int) = object : ScrollView(this) {
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) =
+            super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST))
+    }.apply { addView(content) }
+
+    /** Pinned entries (or the latest notes when nothing is pinned), readable without opening the app. */
+    private fun buildNotes(): View? {
+        fun small(t: String) = Ui.text(this, t, 9f, Ui.GREY).apply {
+            letterSpacing = 0.14f
+            setPadding(dp(3), dp(12), 0, dp(4))
+        }
+        // With the app lock on, notes stay behind it.
+        if (AppLock.enabled(this)) return small(T("NOTES ARE HIDDEN WHILE APP LOCK IS ON", "UYGULAMA KİLİDİ AÇIKKEN NOTLAR GİZLİ"))
+        val all = runCatching { Store.all(this) }.getOrDefault(emptyList())
+        val pinned = all.filter { it.pinned && (it.text.isNotBlank() || it.title.isNotBlank()) }
+        val list = pinned.ifEmpty { all.filter { it.kind == "NOTE" && it.text.isNotBlank() }.take(2) }
+        if (list.isEmpty()) return null
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        list.forEach { e ->
+            rows.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = Ui.rounded(this@KeyComboService, Ui.SURFACE, 14f)
+                setPadding(dp(12), 0, dp(6), 0)
+                addView(Ui.text(this@KeyComboService, e.title.ifBlank { e.preview }, 12f, Ui.WHITE).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(LineIcon(this@KeyComboService, LineIcon.Kind.ARROW, Ui.GREY, 16))
+                Ui.pressAnim(this)
+                setOnClickListener { showReader(e) }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)).apply {
+                setMargins(dp(3), 0, dp(3), dp(5))
+            })
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(small(if (pinned.isEmpty()) T("RECENT NOTES", "SON NOTLAR") else T("PINNED", "SABİTLENENLER")))
+            addView(cappedScroll(rows, dp(141)))
+        }
+    }
+
+    /** Full text of one note, inside the pop-up. */
+    private fun showReader(e: Entry) {
+        if (panel == null) return
+        val body = listOf(e.title, e.text).filter { it.isNotBlank() }.joinToString("\n\n")
+        var pinned = e.pinned
+        val view = card()
+        view.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(iconButton(LineIcon.Kind.BACK, T("Back", "Geri")) { replacePanelContent(buildMenu(), focusable = false) })
+            addView(Ui.text(this@KeyComboService, e.kind + " · " + Store.stamp(e.time), 10f, Ui.GREY).apply { letterSpacing = 0.12f },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(iconButton(LineIcon.Kind.CLOSE, T("Close", "Kapat")) { hidePanel() })
+        })
+        val text = Ui.text(this, body, 13f, Ui.WHITE).apply {
+            setLineSpacing(0f, 1.3f)
+            setPadding(dp(4), dp(4), dp(8), dp(8))
+        }
+        view.addView(cappedScroll(text, minOf(dp(320), resources.displayMetrics.heightPixels / 2)))
+        fun chip(label: String, onClick: (TextView) -> Unit) = Ui.text(this, label, 11f, Ui.WHITE, bold = true).apply {
+            letterSpacing = 0.12f
+            gravity = Gravity.CENTER
+            background = Ui.rounded(this@KeyComboService, Color.TRANSPARENT, 20f, Ui.LINE)
+            Ui.pressAnim(this)
+            setOnClickListener { onClick(this) }
+        }
+        view.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), dp(4), 0)
+            addView(chip(T("COPY", "KOPYALA")) {
+                (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("EL", body))
+                Store.toast(this@KeyComboService, T("COPIED", "KOPYALANDI"))
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(0, 0, dp(6), 0) })
+            addView(chip(if (pinned) T("UNPIN", "KALDIR") else T("PIN", "SABİTLE")) { v ->
+                pinned = !pinned
+                Info.update(e.file) { it.copy(pinned = pinned) }
+                v.text = if (pinned) T("UNPIN", "KALDIR") else T("PIN", "SABİTLE")
+            }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        })
+        replacePanelContent(view, focusable = false)
     }
 
     /** Menü (tasarım 10): EKRAN / NOT / SES karoları. */
@@ -411,34 +563,13 @@ class KeyComboService : AccessibilityService() {
         val ctx = this
         val tiles = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(10), 0, 0)
-            addView(Ui.tile(ctx, "SCREEN", Ui.ICON_SHOT) { captureFlow() })
-            addView(Ui.tile(ctx, "NOTE", Ui.ICON_NOTE) { showNoteMode() })
-            addView(Ui.tile(ctx, "VOICE", Ui.ICON_WAVE) { showVoiceMode() })
+            setPadding(0, dp(4), 0, 0)
+            addView(smallTile(T("SCREEN", "EKRAN"), LineIcon.Kind.SHOT) { captureFlow() })
+            addView(smallTile(T("NOTE", "NOT"), LineIcon.Kind.NOTE) { showNoteMode() })
+            addView(smallTile(T("VOICE", "SES"), LineIcon.Kind.VOICE) { showVoiceMode() })
+            addView(smallTile("GEMINI", LineIcon.Kind.AI) { askGemini() })
         }
-        // AI satırı (tasarım 10): ekran görüntüsünü alıp Gemini'ye gönderir.
-        val ai = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = Ui.rounded(ctx, Ui.SURFACE2, 32f)
-            setPadding(dp(20), 0, dp(22), 0)
-            addView(DotIcon(ctx, AI_STAR, Ui.WHITE, 40))
-            addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(Ui.text(ctx, "AI", 13f, Ui.WHITE, bold = true).apply { letterSpacing = 0.2f })
-                addView(Ui.text(ctx, "ASK GEMINI", 10f, Ui.GREY).apply {
-                    letterSpacing = 0.14f
-                    setPadding(0, dp(4), 0, 0)
-                })
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(16), 0, 0, 0) })
-            addView(DotIcon(ctx, AI_ARROW, Ui.GREY, 27))
-            Ui.pressAnim(this)
-            setOnClickListener { askGemini() }
-        }
-        return LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            background = Ui.rounded(ctx, Ui.BG, 32f, Ui.BORDER2)
-            setPadding(dp(16), dp(6), dp(16), dp(18))
+        return card().apply {
             addView(header("", onClose = { hidePanel() }))
             // Ekrandaki yazılar panelde listelenmez; ekranda dokunularak seçilir. Burada yalnızca ipucu ve KOPYALA düğmesi var.
             addView(Ui.text(ctx, "", 11f, Ui.GREY, bold = true).apply {
@@ -452,21 +583,18 @@ class KeyComboService : AccessibilityService() {
                     if (t.isNotEmpty()) {
                         (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                             .setPrimaryClip(android.content.ClipData.newPlainText("EL", t))
-                        Store.toast(ctx, "COPIED")
+                        Store.toast(ctx, T("COPIED", "KOPYALANDI"))
                         p.clearSelection()
                     }
                 }
                 panelOcr = this
             })
             addView(tiles)
-            addView(ai, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(64)).apply {
-                setMargins(dp(4), dp(8), dp(4), 0)
-            })
+            buildNotes()?.let { addView(it) }
         }
     }
 
     private val AI_STAR = listOf("0001000", "0001000", "0011100", "1111111", "0011100", "0001000", "0001000")
-    private val AI_ARROW = listOf("0000000", "0001000", "0000100", "1111110", "0000100", "0001000", "0000000")
 
     private var aiWin: View? = null
     private var aiAnim: android.animation.ValueAnimator? = null
@@ -500,7 +628,7 @@ class KeyComboService : AccessibilityService() {
                 hideAiCard()
                 when {
                     aiCancelled -> {}
-                    uri == null -> Store.toast(this, "COULDN'T CAPTURE SCREEN")
+                    uri == null -> Store.toast(this, T("COULDN'T CAPTURE SCREEN", "EKRAN YAKALANAMADI"))
                     else -> launchGemini(uri)
                 }
             }
@@ -521,7 +649,7 @@ class KeyComboService : AccessibilityService() {
             try {
                 startActivity(Intent.createChooser(send, "Gemini").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } catch (t: Throwable) {
-                Store.toast(this, "COULDN'T OPEN GEMINI")
+                Store.toast(this, T("COULDN'T OPEN GEMINI", "GEMINI AÇILAMADI"))
             }
         }
     }
@@ -571,19 +699,19 @@ class KeyComboService : AccessibilityService() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 setMargins(0, dp(14), 0, dp(18))
             })
-            addView(Ui.text(this@KeyComboService, "OPENING GEMINI", 13f, Ui.WHITE, bold = true).apply {
+            addView(Ui.text(this@KeyComboService, T("OPENING GEMINI", "GEMINI AÇILIYOR"), 13f, Ui.WHITE, bold = true).apply {
                 letterSpacing = 0.18f
                 gravity = Gravity.CENTER
             })
-            addView(Ui.text(this@KeyComboService, "Adding screenshot", 11f, Ui.GREY).apply {
+            addView(Ui.text(this@KeyComboService, T("Adding screenshot", "Ekran görüntüsü ekleniyor"), 11f, Ui.GREY).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(8), 0, dp(18))
             })
             addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(7)))
         }
         val holder = FrameLayout(this).apply {
-            setPadding(dp(12), 0, dp(12), dp(24))
-            addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            setPadding(0, 0, 0, dp(20))
+            addView(card, FrameLayout.LayoutParams(panelWidth(), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
         }
         card.alpha = 0f
         card.translationY = dp(40).toFloat()
@@ -613,8 +741,7 @@ class KeyComboService : AccessibilityService() {
             panelFocusable = focusable
             val flags = if (focusable) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             runCatching {
-                wm().updateViewLayout(container, ov(WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM, flags))
+                wm().updateViewLayout(container, panelParams(flags))
             }
         }
     }
@@ -623,7 +750,7 @@ class KeyComboService : AccessibilityService() {
     private fun showNoteMode() {
         if (panel == null) return
         val et = EditText(this).apply {
-            hint = "Write your note..."
+            hint = T("Write your note...", "Notunu yaz...")
             setHintTextColor(Ui.DIM)
             setTextColor(Ui.WHITE)
             typeface = Typeface.MONOSPACE
@@ -632,20 +759,29 @@ class KeyComboService : AccessibilityService() {
             background = Ui.rounded(this@KeyComboService, Ui.SURFACE, 20f, Ui.BORDER)
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = Ui.rounded(this@KeyComboService, Ui.BG, 32f, Ui.BORDER2)
-            setPadding(dp(16), dp(6), dp(16), dp(16))
-            addView(header("NOTE", onClose = { hidePanel() }))
-            addView(et, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(140)).apply {
-                setMargins(0, dp(8), 0, dp(12))
+        var pin = false
+        val card = card().apply {
+            addView(header(T("NOTE", "NOT"), onClose = { hidePanel() }))
+            addView(et, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(110)).apply {
+                setMargins(0, dp(4), dp(4), dp(10))
             })
             addView(LinearLayout(this@KeyComboService).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(View(this@KeyComboService),
-                    LinearLayout.LayoutParams(0, 1, 1f))
-                addView(Ui.pill(this@KeyComboService, "SAVE") { saveNoteText(et.text.toString()) })
+                addView(Ui.text(this@KeyComboService, T("○ PIN", "○ SABİTLE"), 11f, Ui.GREY, bold = true).apply {
+                    letterSpacing = 0.14f
+                    setPadding(dp(6), dp(10), dp(12), dp(10))
+                    setOnClickListener {
+                        pin = !pin
+                        text = if (pin) T("● PIN", "● SABİTLE") else T("○ PIN", "○ SABİTLE")
+                        setTextColor(if (pin) Ui.WHITE else Ui.GREY)
+                    }
+                })
+                addView(View(this@KeyComboService), LinearLayout.LayoutParams(0, 1, 1f))
+                addView(Ui.pill(this@KeyComboService, T("SAVE", "KAYDET")) { saveNoteText(et.text.toString(), pin) },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        setMargins(0, 0, dp(4), 0)
+                    })
             })
         }
         replacePanelContent(card, focusable = true)
@@ -653,7 +789,7 @@ class KeyComboService : AccessibilityService() {
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(et, InputMethodManager.SHOW_IMPLICIT)
     }
 
-    private fun saveNoteText(text: String) {
+    private fun saveNoteText(text: String, pin: Boolean = false) {
         if (text.isBlank()) {
             hidePanel()
             return
@@ -662,28 +798,26 @@ class KeyComboService : AccessibilityService() {
         Thread {
             val f = Store.newFile(app, "txt")
             f.writeText(text)
+            if (pin) Info.update(f) { it.copy(pinned = true) }
             CaptureWidget.refreshAll(app)
         }.start()
-        Store.toast(this, "NOTE SAVED")
+        Store.toast(this, T("NOTE SAVED", "NOT KAYDEDİLDİ"))
         hidePanel()
     }
 
     /** SES modu (tasarım 11): zaman, seviye alanı ve KAYDET / DURDUR. */
     private fun showVoiceMode() {
         if (panel == null) return
-        val label = Ui.text(this, "READY", 11f, Ui.GREY, bold = true).apply { letterSpacing = 0.2f }
+        val label = Ui.text(this, T("READY", "HAZIR"), 11f, Ui.GREY, bold = true).apply { letterSpacing = 0.2f }
         val time = Ui.display(this, "00:00", 64f).apply { gravity = Gravity.CENTER }
         val field = DotField(this, 48, 7).apply { colors = IntArray(48 * 7) { Ui.OFF } }
-        val btn = Ui.pill(this, "● SAVE") { if (rec == null) startVoice() else stopVoice(keepPanel = true) }
+        val btn = Ui.pill(this, T("● SAVE", "● KAYDET")) { if (rec == null) startVoice() else stopVoice(keepPanel = true) }
         voiceLabel = label
         voiceTime = time
         voiceField = field
         voiceBtn = btn
 
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = Ui.rounded(this@KeyComboService, Ui.BG, 32f, Ui.BORDER2)
-            setPadding(dp(16), dp(6), dp(16), dp(18))
+        val card = card().apply {
             addView(header("", onClose = { if (rec != null) stopVoice(keepPanel = false) else hidePanel() }).apply {
                 removeViewAt(0)
                 addView(label, 0, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -735,7 +869,7 @@ class KeyComboService : AccessibilityService() {
 
     private fun startVoice() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Store.toast(this, "OPEN THE APP TO GRANT MICROPHONE PERMISSION")
+            Store.toast(this, T("OPEN THE APP TO GRANT MICROPHONE PERMISSION", "MİKROFON İZNİ İÇİN UYGULAMAYI AÇ"))
             return
         }
         val f = Store.newFile(this, "m4a")
@@ -752,15 +886,15 @@ class KeyComboService : AccessibilityService() {
             rec?.release()
             rec = null
             f.delete()
-            Store.toast(this, "COULDN'T START RECORDING")
+            Store.toast(this, T("COULDN'T START RECORDING", "KAYIT BAŞLATILAMADI"))
             return
         }
         recFile = f
         recStart = System.currentTimeMillis()
         recTick = 0
-        voiceLabel?.text = Ui.withDot("RECORDING", Ui.RED)
+        voiceLabel?.text = Ui.withDot(T("RECORDING", "KAYIT YAPILIYOR"), Ui.RED)
         voiceLabel?.setTextColor(Ui.RED)
-        voiceBtn?.text = "■ STOP"
+        voiceBtn?.text = T("■ STOP", "■ DURDUR")
         main.post(voiceFrame)
     }
 
@@ -784,9 +918,9 @@ class KeyComboService : AccessibilityService() {
         removePanelNow()
         if (saved && f != null) {
             shotFile = f
-            showCard(f, "VOICE MEMO SAVED")
+            showCard(f, T("VOICE MEMO SAVED", "SES KAYDEDİLDİ"))
         } else {
-            Store.toast(this, "RECORDING TOO SHORT")
+            Store.toast(this, T("RECORDING TOO SHORT", "KAYIT ÇOK KISA"))
         }
     }
 
@@ -805,7 +939,7 @@ class KeyComboService : AccessibilityService() {
                 val bmp = file?.let { decodeSample(it, 720) }
                 main.post {
                     Ui.flashOverlay(this)
-                    if (file != null) showCapture(file, bmp) else Store.toast(this, "COULDN'T CAPTURE SCREEN")
+                    if (file != null) showCapture(file, bmp) else Store.toast(this, T("COULDN'T CAPTURE SCREEN", "EKRAN YAKALANAMADI"))
                 }
                 return@Thread
             }
@@ -816,7 +950,7 @@ class KeyComboService : AccessibilityService() {
                 Ui.flashOverlay(this)
                 showCapture(file, small)
             }
-            try { Shot.write(this, full, file, null) } catch (e: Throwable) { Store.toast(this, "COULDN'T SAVE") }
+            try { Shot.write(this, full, file, null) } catch (e: Throwable) { Store.toast(this, T("COULDN'T SAVE", "KAYDEDİLEMEDİ")) }
             full.recycle()
             val src = try { Shell.foregroundPackage() } catch (e: Throwable) { null }
             if (src != null) {
@@ -855,7 +989,7 @@ class KeyComboService : AccessibilityService() {
             .withEndAction { shrinkThumb(thumb, bmp, file, sw, sh, targetX, targetY) }
             .start()
 
-        main.postDelayed({ showCard(file, "SCREEN SAVED") }, dur(140) + dur(520) + 60)
+        main.postDelayed({ showCard(file, T("SCREEN SAVED", "EKRAN KAYDEDİLDİ")) }, dur(140) + dur(520) + 60)
     }
 
     /** Tam ekran küçük resim penceresi: ekran koordinatları (sistem çubuklarına göre kaymaz). */
@@ -907,18 +1041,18 @@ class KeyComboService : AccessibilityService() {
     /** Kaydedildi kartı (tasarım 10): başlık, GERİ AL, DÜZENLE (yalnızca ekran görüntüsü) ve TAMAM. */
     private fun showCard(file: File, title: String) {
         if (shotFile != file) return
-        val isShot = title.startsWith("SCREEN")
+        val isShot = title.startsWith(T("SCREEN", "EKRAN"))
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = Ui.rounded(this@KeyComboService, Ui.BG, 32f, Ui.BORDER2)
-            setPadding(dp(20), dp(16), dp(14), dp(12))
+            background = Ui.rounded(this@KeyComboService, Ui.BG, 24f, Ui.BORDER2)
+            setPadding(dp(16), dp(14), dp(8), dp(8))
             addView(Ui.kindLabel(this@KeyComboService, title))
             if (isShot) {
                 // Ekrandaki yazı: varsa gösterilir. Yazıya dokunmak kartı kapatmaz; basılı tutmak kopyalar.
                 addView(Ui.text(this@KeyComboService, "", 11f, Ui.GREY).apply {
                     letterSpacing = 0.04f
                     setLineSpacing(0f, 1.35f)
-                    maxLines = 6
+                    maxLines = 3
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     setPadding(0, dp(10), dp(6), dp(4))
                     visibility = View.GONE
@@ -926,7 +1060,7 @@ class KeyComboService : AccessibilityService() {
                     setOnLongClickListener {
                         (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                             .setPrimaryClip(android.content.ClipData.newPlainText("EL", text))
-                        Store.toast(this@KeyComboService, "TEXT COPIED")
+                        Store.toast(this@KeyComboService, T("TEXT COPIED", "METİN KOPYALANDI"))
                         true
                     }
                     ocrView = this
@@ -936,22 +1070,22 @@ class KeyComboService : AccessibilityService() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.END
                 setPadding(0, dp(6), 0, 0)
-                addView(action("UNDO", Ui.GREY) { undoCapture() })
+                addView(action(T("UNDO", "GERİ AL"), Ui.GREY) { undoCapture() })
                 if (isShot) {
-                    addView(action("EDIT", Ui.WHITE) {
+                    addView(action(T("EDIT", "DÜZENLE"), Ui.WHITE) {
                         openEditor(file)
                         dismissCapture()
                     })
                 }
-                addView(action("OK", Ui.WHITE) { dismissCapture() }.apply {
+                addView(action(T("OK", "TAMAM"), Ui.WHITE) { dismissCapture() }.apply {
                     // Basılı tutunca ekran görüntüsündeki okunmuş metin panoya kopyalanır.
                     setOnLongClickListener {
                         val text = Info.readOcr(file).trim()
-                        if (text.isEmpty()) Store.toast(this@KeyComboService, "NO TEXT")
+                        if (text.isEmpty()) Store.toast(this@KeyComboService, T("NO TEXT", "METİN YOK"))
                         else {
                             (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                                 .setPrimaryClip(android.content.ClipData.newPlainText("EL", text))
-                            Store.toast(this@KeyComboService, "TEXT COPIED")
+                            Store.toast(this@KeyComboService, T("TEXT COPIED", "METİN KOPYALANDI"))
                         }
                         true
                     }
@@ -962,8 +1096,8 @@ class KeyComboService : AccessibilityService() {
         // Kartın kendisi dokunuşu yutar, böylece kart içine basmak kapatmaz.
         val holder = FrameLayout(this).apply {
             setOnClickListener { dismissCapture() }
-            addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
-                setMargins(dp(12), 0, dp(12), dp(24))
+            addView(card, FrameLayout.LayoutParams(panelWidth(), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                setMargins(0, 0, 0, dp(20))
             })
         }
         card.alpha = 0f
@@ -1002,11 +1136,11 @@ class KeyComboService : AccessibilityService() {
         if (panel == null) return
         val p = pick
         if (count > 0) {
-            v.text = "● COPY · $count WORDS"
+            v.text = T("● COPY · $count WORDS", "● KOPYALA · $count KELİME")
             v.setTextColor(Ui.WHITE)
             v.visibility = View.VISIBLE
         } else if (p != null && p.lineCount > 0) {
-            v.text = if (p.hasQr) "TAP A WORD OR A QR CODE" else "TAP A WORD · DRAG THE ENDS TO EXTEND"
+            v.text = if (p.hasQr) T("TAP A WORD OR A QR CODE", "BİR KELİMEYE VEYA QR KODUNA DOKUN") else T("TAP A WORD · DRAG THE ENDS TO EXTEND", "BİR KELİMEYE DOKUN · UÇLARI SÜRÜKLEYEREK GENİŞLET")
             v.setTextColor(Ui.GREY)
             v.visibility = View.VISIBLE
         } else v.visibility = View.GONE
@@ -1026,7 +1160,7 @@ class KeyComboService : AccessibilityService() {
 
     private fun openQr(raw: String) {
         val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(raw.trim())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(i) }.onFailure { Store.toast(this, "COULD NOT OPEN") }
+        runCatching { startActivity(i) }.onFailure { Store.toast(this, T("COULD NOT OPEN", "AÇILAMADI")) }
     }
 
     /** Panel açıldığı andaki ekran görüntüsündeki yazıyı satır satır, ekrandaki konumlarıyla okur (cihazda, ağ yok). */
@@ -1097,7 +1231,7 @@ class KeyComboService : AccessibilityService() {
                 Store.delete(f)
                 CaptureWidget.refreshAll(applicationContext)
             }.start()
-            Store.toast(this, "UNDONE")
+            Store.toast(this, T("UNDONE", "GERİ ALINDI"))
         }
     }
 

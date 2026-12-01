@@ -7,6 +7,7 @@ import android.content.res.Configuration
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        Lang.load(this)
         Ui.apply(this)
     }
 

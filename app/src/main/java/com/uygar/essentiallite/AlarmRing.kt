@@ -37,7 +37,7 @@ import com.nothing.ketchum.GlyphManager
  */
 object NothingGlyph {
     /** (kayıt adı, ekranda görünen ad) */
-    val patterns = listOf("OFF" to "OFF", "BREATHE" to "BREATHE", "SERIT" to "STRIP", "YANIP" to "BLINK")
+    val patterns get() = listOf("OFF" to T("OFF", "KAPALI"), "BREATHE" to T("BREATHE", "NEFES"), "SERIT" to T("STRIP", "ŞERİT"), "YANIP" to T("BLINK", "YANIP SÖN"))
 
     private var gm: GlyphManager? = null
     private var worker: Thread? = null
@@ -184,16 +184,17 @@ class AlarmRingService : Service() {
         val label = intent?.getStringExtra("label") ?: ""
         val tone = intent?.getStringExtra("tone") ?: ""
         val glyph = intent?.getStringExtra("glyph") ?: "BREATHE"
+        val left = intent?.getIntExtra("left", 0) ?: 0
 
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CH) == null) {
-            nm.createNotificationChannel(NotificationChannel(CH, "Alarm ringing", NotificationManager.IMPORTANCE_HIGH).apply {
+            nm.createNotificationChannel(NotificationChannel(CH, T("Alarm ringing", "Alarm çalıyor"), NotificationManager.IMPORTANCE_HIGH).apply {
                 setSound(null, null)
                 enableVibration(false)
             })
         }
         val ring = Intent(this, AlarmRingActivity::class.java)
-            .putExtra("id", id).putExtra("m", m).putExtra("label", label).putExtra("glyph", glyph)
+            .putExtra("id", id).putExtra("m", m).putExtra("label", label).putExtra("glyph", glyph).putExtra("left", left)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val full = PendingIntent.getActivity(this, 7011, ring, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val dismiss = PendingIntent.getBroadcast(
@@ -202,10 +203,10 @@ class AlarmRingService : Service() {
         )
         val time = ToolUi.p2((m / 60).toLong()) + ":" + ToolUi.p2((m % 60).toLong())
         val n = Notification.Builder(this, CH)
-            .setSmallIcon(R.drawable.ic_notif).setContentTitle("ALARM").setContentText("$time · $label")
+            .setSmallIcon(R.drawable.ic_notif).setContentTitle(T("ALARM", "ALARM")).setContentText(if (left > 0) T("$time · $label · $left MORE", "$time · $label · $left TANE DAHA") else "$time · $label")
             .setCategory(Notification.CATEGORY_ALARM).setOngoing(true)
             .setContentIntent(full).setFullScreenIntent(full, true)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_notif), "CLOSE", dismiss).build())
+            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_notif), T("CLOSE", "KAPAT"), dismiss).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         else startForeground(NOTE, n)
@@ -229,7 +230,7 @@ class AlarmRingService : Service() {
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
         h.removeCallbacks(auto)
-        h.postDelayed(auto, 55_000)
+        h.postDelayed(auto, AlarmStore.ringSeconds(this) * 1000L)
         return START_NOT_STICKY
     }
 
@@ -270,22 +271,29 @@ class AlarmRingActivity : Activity() {
             setBackgroundColor(Ui.BG)
             setPadding(dp(24), dp(120), dp(24), dp(48))
             addView(Ui.text(this@AlarmRingActivity, "", 11f, Ui.WHITE, bold = true).apply {
-                text = ToolUi.dotText("ALARM"); letterSpacing = 0.2f
+                text = ToolUi.dotText(T("ALARM", "ALARM")); letterSpacing = 0.2f
             })
             addView(Ui.display(this@AlarmRingActivity, ToolUi.p2((m / 60).toLong()) + ":" + ToolUi.p2((m % 60).toLong()), 96f),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(28), 0, 0) })
             addView(Ui.text(this@AlarmRingActivity, label, 12f, Ui.GREY).apply { letterSpacing = 0.18f },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(12), 0, 0) })
             addView(android.view.View(this@AlarmRingActivity), LinearLayout.LayoutParams(1, 0, 1f))
-            addView(outlineBtn(this@AlarmRingActivity, "SNOOZE · 5 MIN", false, Ui.LINE, Ui.GREY) {
-                AlarmStore.snooze(this@AlarmRingActivity, id, m, label, 5)
-                sendBroadcast(Intent(this@AlarmRingActivity, AlarmDismissReceiver::class.java).putExtra("id", id))
-                Store.toast(this@AlarmRingActivity, "AGAIN IN 5 MIN")
+            val left = intent.getIntExtra("left", 0)
+            val snz = AlarmStore.snoozeMin(this@AlarmRingActivity)
+            fun silence(all: Boolean) {
+                sendBroadcast(Intent(this@AlarmRingActivity, AlarmDismissReceiver::class.java).putExtra("id", id).putExtra("all", all))
                 finish()
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { setMargins(0, 0, 0, dp(12)) })
-            addView(outlineBtn(this@AlarmRingActivity, "CLOSE", true, Ui.WHITE, Ui.WHITE) {
-                sendBroadcast(Intent(this@AlarmRingActivity, AlarmDismissReceiver::class.java).putExtra("id", id))
-                finish()
+            }
+            val top = if (left > 0) outlineBtn(this@AlarmRingActivity, T("I'M UP · CANCEL $left MORE", "UYANDIM · KALAN $left ALARMI İPTAL ET"), false, Ui.LINE, Ui.GREY) {
+                silence(true)
+            } else outlineBtn(this@AlarmRingActivity, T("SNOOZE · $snz MIN", "ERTELE · $snz DK"), false, Ui.LINE, Ui.GREY) {
+                AlarmStore.snooze(this@AlarmRingActivity, id, m, label, snz)
+                Store.toast(this@AlarmRingActivity, T("AGAIN IN $snz MIN", "$snz DK SONRA TEKRAR"))
+                silence(false)
+            }
+            addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { setMargins(0, 0, 0, dp(12)) })
+            addView(outlineBtn(this@AlarmRingActivity, if (left > 0) T("STOP THIS ONE", "BUNU DURDUR") else T("CLOSE", "KAPAT"), true, Ui.WHITE, Ui.WHITE) {
+                silence(false)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)))
         }
         setContentView(root)

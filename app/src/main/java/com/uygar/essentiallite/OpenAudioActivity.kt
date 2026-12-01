@@ -25,7 +25,7 @@ class OpenAudioActivity : Activity() {
                 .getOrNull()
             runOnUiThread {
                 if (out == null) {
-                    Store.toast(this, "COULDN'T OPEN AUDIO")
+                    Store.toast(this, T("COULDN'T OPEN AUDIO", "SES AÇILAMADI"))
                 } else {
                     startActivity(Intent(this, PlayerActivity::class.java).putExtra("path", out.absolutePath))
                 }

@@ -54,6 +54,15 @@ object Store {
 
     fun isImage(f: File) = f.extension.lowercase() in IMAGES
 
+    /** Türün ekranda görünen adı (anahtar kalır: SCREEN/IMAGE/NOTE/VOICE). */
+    fun kindLabel(kind: String): String = when (kind) {
+        "SCREEN" -> T("SCREEN", "EKRAN")
+        "IMAGE" -> T("IMAGE", "GÖRSEL")
+        "NOTE" -> T("NOTE", "NOT")
+        "VOICE" -> T("VOICE", "SES")
+        else -> kind
+    }
+
     fun stamp(t: Long): String = SimpleDateFormat("dd.MM HH:mm", Locale.US).format(Date(t))
 
     fun dateOf(t: Long): String = SimpleDateFormat("dd.MM", Locale.US).format(Date(t))
@@ -107,6 +116,7 @@ object Store {
                 (q.isEmpty() ||
                     e.text.lowercase(loc).contains(q) ||
                     e.kind.lowercase(loc).contains(q) ||
+                    kindLabel(e.kind).lowercase(loc).contains(q) ||
                     stamp(e.time).contains(q) ||
                     (e.sourceLabel?.lowercase(Locale.ROOT)?.contains(qr) == true) ||
                     (e.source?.lowercase(Locale.ROOT)?.contains(qr) == true) ||

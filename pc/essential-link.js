@@ -1,4 +1,4 @@
-// Essential Lite · PC side. Accepts the encrypted connection from the phone and shows the interface in the browser.
+// Dotmatter · PC side. Accepts the encrypted connection from the phone and shows the interface in the browser.
 // Run with: node essential-link.js   (no extra packages needed)
 'use strict';
 const net = require('net');
@@ -269,14 +269,14 @@ function upload(url, raw, res) {
 
 server.listen(HTTP_PORT, '127.0.0.1', () => {
   const url = 'http://localhost:' + HTTP_PORT;
-  console.log('\n  ESSENTIAL ● LITE · PC\n  Open in browser: ' + url + '\n  The phone must be on this network (' + lanIp() + ').\n');
+  console.log('\n  DOT ● MATTER · PC\n  Open in browser: ' + url + '\n  The phone must be on this network (' + lanIp() + ').\n');
   if (!process.argv.includes('--no-open')) execFile('cmd', ['/c', 'start', '', url], () => {});
 });
 
 // If the port is already in use (app already open), just open the page instead of crashing.
 const busy = (e) => {
   if (e.code === 'EADDRINUSE') {
-    console.log('\n  Essential Lite is already running. Opening the page: http://localhost:' + HTTP_PORT + '\n');
+    console.log('\n  Dotmatter is already running. Opening the page: http://localhost:' + HTTP_PORT + '\n');
     execFile('cmd', ['/c', 'start', '', 'http://localhost:' + HTTP_PORT], () => process.exit(0));
   } else { console.error(e); }
 };

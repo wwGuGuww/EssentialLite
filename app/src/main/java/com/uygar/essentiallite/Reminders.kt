@@ -186,9 +186,9 @@ object Reminders {
 
     internal fun notify(ctx: Context, f: File) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, T("Reminders", "Hatırlatıcılar"), NotificationManager.IMPORTANCE_HIGH))
         val entry = Store.all(ctx).firstOrNull { it.file.path == f.path }
-        val body = entry?.title?.takeIf { it.isNotBlank() } ?: entry?.preview?.takeIf { it.isNotBlank() } ?: "Note reminder"
+        val body = entry?.title?.takeIf { it.isNotBlank() } ?: entry?.preview?.takeIf { it.isNotBlank() } ?: T("Note reminder", "Not hatırlatıcısı")
         val open = PendingIntent.getActivity(
             ctx, f.nameWithoutExtension.hashCode(),
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -196,14 +196,14 @@ object Reminders {
         )
         val n = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle("● ESSENTIAL LITE")
+            .setContentTitle("● DOTMATTER")
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(snoozeAction(ctx, f, 10, "10 MIN"))
-            .addAction(snoozeAction(ctx, f, 60, "1 HOUR"))
-            .addAction(snoozeAction(ctx, f, -1, "TOMORROW"))
+            .addAction(snoozeAction(ctx, f, 10, T("10 MIN", "10 DK")))
+            .addAction(snoozeAction(ctx, f, 60, T("1 HOUR", "1 SAAT")))
+            .addAction(snoozeAction(ctx, f, -1, T("TOMORROW", "YARIN")))
             .build()
         nm.notify(f.nameWithoutExtension.hashCode(), n)
     }
@@ -248,7 +248,7 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.cancel(f.nameWithoutExtension.hashCode())
             val minutes = intent.getIntExtra("min", 10)
             Reminders.set(ctx, f, Reminders.snoozeTime(minutes))
-            Store.toast(ctx, "SNOOZED: ${Store.stamp(Reminders.snoozeTime(minutes))}")
+            Store.toast(ctx, T("SNOOZED: ${Store.stamp(Reminders.snoozeTime(minutes))}", "ERTELENDİ: ${Store.stamp(Reminders.snoozeTime(minutes))}"))
             return
         }
         Reminders.notify(ctx, f)

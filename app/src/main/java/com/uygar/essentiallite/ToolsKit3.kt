@@ -87,7 +87,7 @@ private fun circleBtn(ctx: Context, label: String, sizeDp: Int, border: Int, onC
 
 /** Ortadaki büyük başlat/duraklat düğmesi: 104 dp, nokta matrisi ikon. */
 private fun mainBtn(ctx: Context, running: Boolean, onClick: () -> Unit): FrameLayout = FrameLayout(ctx).apply {
-    contentDescription = if (running) "Pause" else "Start"
+    contentDescription = if (running) T("Pause", "Duraklat") else T("Start", "Başlat")
     background = GradientRound(ctx, if (running) Ui.RED else Ui.WHITE)
     addView(
         DotIcon(ctx, if (running) ToolUi.ICON_PAUSE else Ui.ICON_PLAY, if (running) Ui.RED else Ui.WHITE, 70),
@@ -233,6 +233,7 @@ class MetronomeActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bpm = getSharedPreferences("essentiallite_prefs", MODE_PRIVATE).getInt("metro_bpm", 120).coerceIn(40, 220)
         fun dp(v: Int) = ToolUi.dp(this, v)
         bigBpm = Ui.display(this, "120", 112f)
         beats = BeatView(this)
@@ -249,7 +250,7 @@ class MetronomeActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
             addView(bigBpm, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(Ui.text(this@MetronomeActivity, "BPM", 12f, Ui.GREY).apply { letterSpacing = 0.2f })
+            addView(Ui.text(this@MetronomeActivity, T("BPM", "BPM"), 12f, Ui.GREY).apply { letterSpacing = 0.2f })
         }
         val beatPanel = FrameLayout(this).apply {
             background = Ui.rounded(this@MetronomeActivity, Ui.SURFACE, 32f, Ui.BORDER)
@@ -288,7 +289,7 @@ class MetronomeActivity : BaseActivity() {
             addView(View(this@MetronomeActivity), LinearLayout.LayoutParams(1, 0, 1f))
             addView(controls, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(4), dp(18), dp(4), 0) })
         }
-        right = ToolUi.screen(this, "METRONOME", "", ScrollView(this).apply {
+        right = ToolUi.screen(this, T("METRONOME", "METRONOM"), "", ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             addView(body)
@@ -324,17 +325,17 @@ class MetronomeActivity : BaseActivity() {
 
     private fun renderControls() {
         fun dp(v: Int) = ToolUi.dp(this, v)
-        soundBtn.text = dotLabel(if (sound) "ON" else "OFF", true)
+        soundBtn.text = dotLabel(if (sound) T("ON", "AÇIK") else T("OFF", "KAPALI"), true)
         soundBtn.setTextColor(if (sound) Ui.WHITE else Ui.GREY)
         controls.removeAllViews()
-        controls.addView(circleBtn(this, "TAP", 88, Ui.LINE) { tap() }, LinearLayout.LayoutParams(dp(88), dp(88)))
+        controls.addView(circleBtn(this, T("TAP", "DOKUN"), 88, Ui.LINE) { tap() }, LinearLayout.LayoutParams(dp(88), dp(88)))
         controls.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         controls.addView(mainBtn(this, running) { toggle() }, LinearLayout.LayoutParams(dp(104), dp(104)))
         controls.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         controls.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
-            addView(Ui.text(this@MetronomeActivity, "SOUND", 10f, Ui.GREY).apply { letterSpacing = 0.14f })
+            addView(Ui.text(this@MetronomeActivity, T("SOUND", "SES"), 10f, Ui.GREY).apply { letterSpacing = 0.14f })
             (soundBtn.parent as? ViewGroup)?.removeView(soundBtn)
             addView(soundBtn, LinearLayout.LayoutParams(WRAP, dp(44)))
         }, LinearLayout.LayoutParams(dp(88), WRAP))
@@ -406,9 +407,9 @@ object TimerAlarm {
 
 class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        val label = intent.getStringExtra("label") ?: "TIMER DONE"
+        val label = intent.getStringExtra("label") ?: T("TIMER DONE", "SAYAÇ BİTTİ")
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(TimerAlarm.CHANNEL, "Timer", NotificationManager.IMPORTANCE_HIGH))
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(TimerAlarm.CHANNEL, T("Timer", "Sayaç"), NotificationManager.IMPORTANCE_HIGH))
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, TimerAlarm.CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(ctx)
         runCatching {
             nm.notify(
@@ -475,6 +476,7 @@ class TimerActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        total = getSharedPreferences("essentiallite_prefs", MODE_PRIVATE).getInt("timer_default_min", 5) * 60
         fun dp(v: Int) = ToolUi.dp(this, v)
         ring = RingView(this)
         timeView = Ui.display(this, "05:00", 56f).apply { gravity = Gravity.CENTER_HORIZONTAL }
@@ -504,7 +506,7 @@ class TimerActivity : BaseActivity() {
             addView(View(this@TimerActivity), LinearLayout.LayoutParams(1, 0, 1f))
             addView(controls, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(4), dp(18), dp(4), 0) })
         }
-        stateView = ToolUi.screen(this, "TIMER", "READY", ScrollView(this).apply {
+        stateView = ToolUi.screen(this, T("TIMER", "SAYAÇ"), T("READY", "HAZIR"), ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             addView(body)
@@ -514,7 +516,7 @@ class TimerActivity : BaseActivity() {
     }
 
     private fun setMode(m: Int) {
-        mode = m; running = false; restMs = -1; total = if (m == 1) 25 * 60 else 5 * 60; onBreak = false; rounds = 0
+        mode = m; running = false; restMs = -1; total = if (m == 1) 25 * 60 else getSharedPreferences("essentiallite_prefs", MODE_PRIVATE).getInt("timer_default_min", 5) * 60; onBreak = false; rounds = 0
         TimerAlarm.cancel(this)
         render()
     }
@@ -535,7 +537,7 @@ class TimerActivity : BaseActivity() {
         render()
     }
 
-    private fun alarmLabel() = if (mode == 1) (if (onBreak) "BREAK OVER" else "FOCUS DONE") else "TIMER DONE"
+    private fun alarmLabel() = if (mode == 1) (if (onBreak) T("BREAK OVER", "MOLA BİTTİ") else T("FOCUS DONE", "ODAK BİTTİ")) else T("TIMER DONE", "SAYAÇ BİTTİ")
 
     private fun reset() {
         running = false; restMs = -1; onBreak = false
@@ -589,14 +591,14 @@ class TimerActivity : BaseActivity() {
         ring.accent = if (mode == 1 && onBreak) Ui.WHITE else Ui.RED
         ring.invalidate()
         timeView.text = ToolUi.p2((l / 60).toLong()) + ":" + ToolUi.p2((l % 60).toLong())
-        stateView.text = if (running) "RUNNING" else if (l == 0) "DONE" else "READY"
+        stateView.text = if (running) T("RUNNING", "ÇALIŞIYOR") else if (l == 0) T("DONE", "BİTTİ") else T("READY", "HAZIR")
     }
 
     private fun render() {
         fun dp(v: Int) = ToolUi.dp(this, v)
-        phaseView.text = if (mode == 1) (if (onBreak) "BREAK" else "FOCUS") else "COUNTDOWN"
+        phaseView.text = if (mode == 1) (if (onBreak) T("BREAK", "MOLA") else T("FOCUS", "ODAK")) else T("COUNTDOWN", "GERİ SAYIM")
         modeRow.removeAllViews()
-        listOf("TIMER" to 0, "FOCUS 25/5" to 1).forEachIndexed { i, (l, m) ->
+        listOf(T("TIMER", "SAYAÇ") to 0, T("FOCUS 25/5", "ODAK 25/5") to 1).forEachIndexed { i, (l, m) ->
             modeRow.addView(choice(this, l, mode == m, true, 11f) { setMode(m) },
                 LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(4), 0, if (i == 1) 0 else dp(4), 0) })
         }
@@ -607,21 +609,21 @@ class TimerActivity : BaseActivity() {
                 background = Ui.rounded(this@TimerActivity, if (i < rounds) Ui.RED else Color.TRANSPARENT, 5f, if (i < rounds) Ui.RED else Ui.LINE)
             }, LinearLayout.LayoutParams(dp(10), dp(10)).apply { setMargins(dp(5), 0, dp(5), 0) })
         }
-        roundsRow.addView(Ui.text(this, "$rounds / 4 ROUNDS", 10f, Ui.GREY).apply { letterSpacing = 0.16f; setPadding(dp(6), 0, 0, 0) })
+        roundsRow.addView(Ui.text(this, "$rounds / 4 ${T("ROUNDS", "TUR")}", 10f, Ui.GREY).apply { letterSpacing = 0.16f; setPadding(dp(6), 0, 0, 0) })
         presetRow.visibility = if (mode == 0) View.VISIBLE else View.GONE
         presetRow.removeAllViews()
         val pre = listOf(1, 5, 10, 30)
         pre.forEachIndexed { i, m ->
-            presetRow.addView(choice(this, "$m MIN", total == m * 60, false, 11f) {
+            presetRow.addView(choice(this, "$m ${T("MIN", "DK")}", total == m * 60, false, 11f) {
                 total = m * 60; restMs = -1; running = false; TimerAlarm.cancel(this); render()
             }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, if (i == pre.size - 1) 0 else dp(3), 0) })
         }
         controls.removeAllViews()
-        controls.addView(circleBtn(this, "RESET", 88, Ui.LINE) { reset() }, LinearLayout.LayoutParams(dp(88), dp(88)))
+        controls.addView(circleBtn(this, T("RESET", "SIFIRLA"), 88, Ui.LINE) { reset() }, LinearLayout.LayoutParams(dp(88), dp(88)))
         controls.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         controls.addView(mainBtn(this, running) { toggle() }, LinearLayout.LayoutParams(dp(104), dp(104)))
         controls.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        controls.addView(circleBtn(this, if (mode == 1) "SKIP" else "+1 MIN", 88, Ui.LINE) { skip() }, LinearLayout.LayoutParams(dp(88), dp(88)))
+        controls.addView(circleBtn(this, if (mode == 1) T("SKIP", "ATLA") else T("+1 MIN", "+1 DK"), 88, Ui.LINE) { skip() }, LinearLayout.LayoutParams(dp(88), dp(88)))
         refresh()
     }
 
@@ -677,7 +679,7 @@ class CalcAdvActivity : BaseActivity() {
         area = FrameLayout(this)
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            listOf("SCIENCE", "VAT", "LOAN", "UNIT").forEachIndexed { i, l ->
+            listOf(T("SCIENCE", "BİLİMSEL"), T("VAT", "KDV"), T("LOAN", "KREDİ"), T("UNIT", "BİRİM")).forEachIndexed { i, l ->
                 addView(choice(this@CalcAdvActivity, l, mode == i, true, 10.5f) { mode = i; build() },
                     LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, if (i == 3) 0 else dp(3), 0) })
             }
@@ -688,7 +690,7 @@ class CalcAdvActivity : BaseActivity() {
             addView(nav, LinearLayout.LayoutParams(MATCH, dp(44)))
             addView(area, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { setMargins(0, dp(14), 0, 0) })
         }
-        val right = ToolUi.screen(this, "ADVANCED", "← BASIC", body)
+        val right = ToolUi.screen(this, T("ADVANCED", "GELİŞMİŞ"), T("← BASIC", "← TEMEL"), body)
         right.apply {
             setTextColor(Ui.WHITE)
             textSize = 11f
@@ -697,7 +699,7 @@ class CalcAdvActivity : BaseActivity() {
             background = Ui.rounded(this@CalcAdvActivity, Color.TRANSPARENT, 22f, Ui.LINE)
             setPadding(dp(18), 0, dp(18), 0)
             minHeight = dp(44)
-            text = SpannableStringBuilder("← BASIC").also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            text = SpannableStringBuilder(T("← BASIC", "← TEMEL")).also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
             setOnClickListener { finish() }
         }
         build()
@@ -708,7 +710,7 @@ class CalcAdvActivity : BaseActivity() {
     private fun build() {
         fun dp(v: Int) = ToolUi.dp(this, v)
         navRow.removeAllViews()
-        listOf("SCIENCE", "VAT", "LOAN", "UNIT").forEachIndexed { i, l ->
+        listOf(T("SCIENCE", "BİLİMSEL"), T("VAT", "KDV"), T("LOAN", "KREDİ"), T("UNIT", "BİRİM")).forEachIndexed { i, l ->
             navRow.addView(choice(this, l, mode == i, true, 10.5f) { mode = i; build() },
                 LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, if (i == 3) 0 else dp(3), 0) })
         }
@@ -865,7 +867,7 @@ class CalcAdvActivity : BaseActivity() {
             }
         }
         val degBtn = Ui.text(this, "", 11f, Ui.WHITE, bold = true).apply {
-            text = SpannableStringBuilder("● " + (if (deg) "DEGREES" else "RADIANS")).also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            text = SpannableStringBuilder("● " + (if (deg) T("DEGREES", "DERECE") else T("RADIANS", "RADYAN"))).also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
             letterSpacing = 0.14f
             gravity = Gravity.CENTER
             setPadding(dp(16), 0, dp(16), 0)
@@ -907,7 +909,7 @@ class CalcAdvActivity : BaseActivity() {
             }
         }
         val dir = Ui.text(this, "", 11f, Ui.WHITE, bold = true).apply {
-            text = SpannableStringBuilder("● " + (if (incl) "VAT INCLUDED → EXCLUDED" else "VAT EXCLUDED → INCLUDED")).also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            text = SpannableStringBuilder("● " + (if (incl) T("VAT INCLUDED → EXCLUDED", "KDV DAHİL → HARİÇ") else T("VAT EXCLUDED → INCLUDED", "KDV HARİÇ → DAHİL"))).also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
             letterSpacing = 0.14f
             gravity = Gravity.CENTER
             background = Ui.rounded(this@CalcAdvActivity, Color.TRANSPARENT, 22f, Ui.LINE)
@@ -915,7 +917,7 @@ class CalcAdvActivity : BaseActivity() {
         }
         val outs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            listOf(Triple("NET AMOUNT", fix2(base), Ui.WHITE), Triple("VAT $rate%", fix2(vatAmt), Ui.RED), Triple("TOTAL", fix2(total), Ui.WHITE)).forEachIndexed { i, (l, t, c) ->
+            listOf(Triple(T("NET AMOUNT", "NET TUTAR"), fix2(base), Ui.WHITE), Triple(T("VAT $rate%", "KDV %$rate"), fix2(vatAmt), Ui.RED), Triple(T("TOTAL", "TOPLAM"), fix2(total), Ui.WHITE)).forEachIndexed { i, (l, t, c) ->
                 addView(LinearLayout(this@CalcAdvActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     addView(Ui.text(this@CalcAdvActivity, l, 10f, Ui.GREY).apply { letterSpacing = 0.14f })
@@ -930,7 +932,7 @@ class CalcAdvActivity : BaseActivity() {
             addView(LinearLayout(this@CalcAdvActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(4), dp(6), dp(4), 0)
-                addView(label("AMOUNT"))
+                addView(label(T("AMOUNT", "TUTAR")))
                 addView(big(group(value), 40f), LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(4), 0, 0) })
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(12), 0, 0) })
             addView(View(this@CalcAdvActivity).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(MATCH, dp(1)).apply { setMargins(0, dp(12), 0, dp(12)) })
@@ -960,9 +962,9 @@ class CalcAdvActivity : BaseActivity() {
         }
         data class S(val l: String, val v: String, val dn: () -> Unit, val up: () -> Unit)
         val steppers = listOf(
-            S("LOAN AMOUNT", group(loanP.toLong().toString()), { step('P', -10000.0, 10000.0, 2000000.0) }, { step('P', 10000.0, 10000.0, 2000000.0) }),
-            S("MONTHLY INTEREST · %", toStr(loanR, 2), { step('R', -0.1, 0.0, 10.0) }, { step('R', 0.1, 0.0, 10.0) }),
-            S("TERM · MONTHS", loanN.toString(), { step('N', -3.0, 3.0, 120.0) }, { step('N', 3.0, 3.0, 120.0) })
+            S(T("LOAN AMOUNT", "KREDİ TUTARI"), group(loanP.toLong().toString()), { step('P', -10000.0, 10000.0, 2000000.0) }, { step('P', 10000.0, 10000.0, 2000000.0) }),
+            S(T("MONTHLY INTEREST · %", "AYLIK FAİZ · %"), toStr(loanR, 2), { step('R', -0.1, 0.0, 10.0) }, { step('R', 0.1, 0.0, 10.0) }),
+            S(T("TERM · MONTHS", "VADE · AY"), loanN.toString(), { step('N', -3.0, 3.0, 120.0) }, { step('N', 3.0, 3.0, 120.0) })
         )
         fun stepBtn(t: String, act: () -> Unit) = Ui.text(this, t, 18f, Ui.WHITE).apply {
             gravity = Gravity.CENTER
@@ -994,23 +996,23 @@ class CalcAdvActivity : BaseActivity() {
             addView(LinearLayout(this@CalcAdvActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(4), dp(4), dp(4), 0)
-                addView(label("MONTHLY PAYMENT"))
+                addView(label(T("MONTHLY PAYMENT", "AYLIK ÖDEME")))
                 addView(big(group(Math.round(pmt).toString()), 56f), LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
             }, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(dots, LinearLayout.LayoutParams(MATCH, dp(5)).apply { setMargins(dp(4), dp(14), dp(4), 0) })
             addView(LinearLayout(this@CalcAdvActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(dp(4), 0, dp(4), 0)
-                addView(Ui.text(this@CalcAdvActivity, "● PRINCIPAL ${group(loanP.toLong().toString())}", 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(0, WRAP, 1f))
-                addView(Ui.text(this@CalcAdvActivity, "● INTEREST ${group(Math.round(interest).toString())}", 10f, Ui.RED).apply { letterSpacing = 0.12f })
+                addView(Ui.text(this@CalcAdvActivity, T("● PRINCIPAL ${group(loanP.toLong().toString())}", "● ANAPARA ${group(loanP.toLong().toString())}"), 10f, Ui.GREY).apply { letterSpacing = 0.12f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(Ui.text(this@CalcAdvActivity, T("● INTEREST ${group(Math.round(interest).toString())}", "● FAİZ ${group(Math.round(interest).toString())}"), 10f, Ui.RED).apply { letterSpacing = 0.12f })
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(14), 0, 0) })
             addView(list, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(14), 0, 0) })
             addView(LinearLayout(this@CalcAdvActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(Ui.text(this@CalcAdvActivity, "TOTAL PAYMENT", 11f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(Ui.text(this@CalcAdvActivity, T("TOTAL PAYMENT", "TOPLAM ÖDEME"), 11f, Ui.GREY).apply { letterSpacing = 0.1f }, LinearLayout.LayoutParams(0, WRAP, 1f))
                 addView(Ui.text(this@CalcAdvActivity, group(Math.round(paid).toString()) + "", 11f, Ui.WHITE).apply { letterSpacing = 0.1f })
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(14), 0, 0) })
-            addView(Ui.text(this@CalcAdvActivity, "TAXES AND FEES NOT INCLUDED", 10f, Ui.PROG).apply { letterSpacing = 0.1f },
+            addView(Ui.text(this@CalcAdvActivity, T("TAXES AND FEES NOT INCLUDED", "VERGİ VE MASRAFLAR DAHİL DEĞİL"), 10f, Ui.PROG).apply { letterSpacing = 0.1f },
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(14), 0, 0) })
         }
     }
@@ -1019,9 +1021,9 @@ class CalcAdvActivity : BaseActivity() {
     private class Cat(val l: String, val u: List<String>, val f: List<Double>?)
 
     private val cats = listOf(
-        Cat("LENGTH", listOf("m", "km", "cm", "mil", "ft", "in"), listOf(1.0, 1000.0, 0.01, 1609.344, 0.3048, 0.0254)),
-        Cat("WEIGHT", listOf("kg", "g", "lb", "oz"), listOf(1.0, 0.001, 0.45359237, 0.0283495231)),
-        Cat("TEMPERATURE", listOf("°C", "°F", "K"), null)
+        Cat(T("LENGTH", "UZUNLUK"), listOf("m", "km", "cm", "mil", "ft", "in"), listOf(1.0, 1000.0, 0.01, 1609.344, 0.3048, 0.0254)),
+        Cat(T("WEIGHT", "AĞIRLIK"), listOf("kg", "g", "lb", "oz"), listOf(1.0, 0.001, 0.45359237, 0.0283495231)),
+        Cat(T("TEMPERATURE", "SICAKLIK"), listOf("°C", "°F", "K"), null)
     )
 
     private fun unit(): View {
@@ -1062,9 +1064,9 @@ class CalcAdvActivity : BaseActivity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(tabs, LinearLayout.LayoutParams(MATCH, dp(44)))
-            addView(block("VALUE", c.u[from], { fi = (from + 1) % c.u.size; build() }, group(value), Ui.WHITE, true), LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(12), 0, 0) })
+            addView(block(T("VALUE", "DEĞER"), c.u[from], { fi = (from + 1) % c.u.size; build() }, group(value), Ui.WHITE, true), LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(12), 0, 0) })
             addView(View(this@CalcAdvActivity).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(MATCH, dp(1)).apply { setMargins(0, dp(12), 0, 0) })
-            addView(block("RESULT", c.u[to], { ti = (to + 1) % c.u.size; build() }, group(toStr(out, 4)), Ui.RED, false), LinearLayout.LayoutParams(MATCH, WRAP))
+            addView(block(T("RESULT", "SONUÇ"), c.u[to], { ti = (to + 1) % c.u.size; build() }, group(toStr(out, 4)), Ui.RED, false), LinearLayout.LayoutParams(MATCH, WRAP))
             addView(View(this@CalcAdvActivity), LinearLayout.LayoutParams(1, 0, 1f))
             addView(pad(), LinearLayout.LayoutParams(MATCH, WRAP))
         }

@@ -69,7 +69,7 @@ class VaultActivity : BaseActivity() {
     /** Önce parmak izi (olmazsa telefonun kendi şifresi). Ekran kilidi hiç yoksa 4 haneli yedek şifre. */
     private fun gate() {
         if (System.currentTimeMillis() < lockedUntil) {
-            Store.toast(this, "TRY AGAIN SHORTLY")
+            Store.toast(this, T("TRY AGAIN SHORTLY", "BİRAZ SONRA TEKRAR DENE"))
             finish()
             return
         }
@@ -82,14 +82,14 @@ class VaultActivity : BaseActivity() {
 
     private fun pinGate() {
         if (!Vault.hasPin(this)) {
-            pinPage("SET PASSWORD", "4 digits") { first ->
-                pinPage("REPEAT", "enter the same password") { second ->
+            pinPage(T("SET PASSWORD", "PAROLA BELİRLE"), T("4 digits", "4 hane")) { first ->
+                pinPage(T("REPEAT", "TEKRARLA"), T("enter the same password", "aynı parolayı gir")) { second ->
                     if (first == second && Vault.setPassword(this, first)) open()
-                    else { Store.toast(this, "DOESN'T MATCH"); finish() }
+                    else { Store.toast(this, T("DOESN'T MATCH", "EŞLEŞMİYOR")); finish() }
                 }
             }
         } else {
-            pinPage("PASSWORD", "", onForgot = { confirmForgot() }) { entered ->
+            pinPage(T("PASSWORD", "PAROLA"), "", onForgot = { confirmForgot() }) { entered ->
                 if (Vault.verify(this, entered)) {
                     wrong = 0
                     open()
@@ -98,10 +98,10 @@ class VaultActivity : BaseActivity() {
                     if (wrong >= 5) {
                         lockedUntil = System.currentTimeMillis() + 60_000L
                         wrong = 0
-                        Store.toast(this, "TOO MANY WRONG ATTEMPTS")
+                        Store.toast(this, T("TOO MANY WRONG ATTEMPTS", "ÇOK FAZLA YANLIŞ DENEME"))
                         finish()
                     } else {
-                        Store.toast(this, "WRONG PASSWORD")
+                        Store.toast(this, T("WRONG PASSWORD", "YANLIŞ PAROLA"))
                         pinGate()
                     }
                 }
@@ -158,14 +158,14 @@ class VaultActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(20), dp(52), dp(20), dp(32))
-            if (withHeader) addView(pageHeader("ARCHIVE PASSWORD"), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            if (withHeader) addView(pageHeader(T("ARCHIVE PASSWORD", "ARŞİV PAROLASI")), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             else addView(Ui.brand(this@VaultActivity), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(View(this@VaultActivity), LinearLayout.LayoutParams(1, 0, 1f))
             addView(Ui.kindLabel(this@VaultActivity, title))
             if (sub.isNotEmpty()) addView(Ui.text(this@VaultActivity, sub, 11f, Ui.GREY).apply { setPadding(0, dp(8), 0, 0) })
             addView(dots, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(28), 0, dp(36)) })
             addView(pad)
-            if (onForgot != null) addView(Ui.text(this@VaultActivity, "I FORGOT MY PASSWORD", 10f, Ui.GREY, bold = true).apply {
+            if (onForgot != null) addView(Ui.text(this@VaultActivity, T("I FORGOT MY PASSWORD", "PAROLAMI UNUTTUM"), 10f, Ui.GREY, bold = true).apply {
                 letterSpacing = 0.16f
                 gravity = Gravity.CENTER
                 setPadding(0, dp(20), 0, 0)
@@ -179,20 +179,20 @@ class VaultActivity : BaseActivity() {
 
     private fun changeFlow() {
         if (!Vault.hasPin(this)) {
-            Store.toast(this, "NO ARCHIVE PASSWORD")
+            Store.toast(this, T("NO ARCHIVE PASSWORD", "ARŞİV PAROLASI YOK"))
             finish()
             return
         }
         val go = {
-            pinPage("OLD PASSWORD", "1 / 3", withHeader = true) { old ->
+            pinPage(T("OLD PASSWORD", "ESKİ PAROLA"), "1 / 3", withHeader = true) { old ->
                 if (!Vault.verify(this, old)) {
-                    Store.toast(this, "WRONG PASSWORD")
+                    Store.toast(this, T("WRONG PASSWORD", "YANLIŞ PAROLA"))
                     finish()
                 } else {
-                    pinPage("NEW PASSWORD", "2 / 3", withHeader = true) { a ->
-                        pinPage("REPEAT", "3 / 3", withHeader = true) { b ->
-                            if (a == b && Vault.setPassword(this, a)) Store.toast(this, "PASSWORD CHANGED")
-                            else Store.toast(this, "DOESN'T MATCH")
+                    pinPage(T("NEW PASSWORD", "YENİ PAROLA"), "2 / 3", withHeader = true) { a ->
+                        pinPage(T("REPEAT", "TEKRARLA"), "3 / 3", withHeader = true) { b ->
+                            if (a == b && Vault.setPassword(this, a)) Store.toast(this, T("PASSWORD CHANGED", "PAROLA DEĞİŞTİ"))
+                            else Store.toast(this, T("DOESN'T MATCH", "EŞLEŞMİYOR"))
                             finish()
                         }
                     }
@@ -205,13 +205,13 @@ class VaultActivity : BaseActivity() {
 
     /** Şifre unutulursa: kurtarma yok, bu yüzden arşiv tamamen silinir (onay ister). */
     private fun confirmForgot() {
-        showSheet("DELETE ARCHIVE?", listOf(
-            Row("DELETE AND RESET ARCHIVE", Ui.ICON_TRASH, Ui.RED) {
+        showSheet(T("DELETE ARCHIVE?", "ARŞİV SİLİNSİN Mİ?"), listOf(
+            Row(T("DELETE AND RESET ARCHIVE", "ARŞİVİ SİL VE SIFIRLA"), Ui.ICON_TRASH, Ui.RED) {
                 Vault.wipe(this)
-                Store.toast(this, "ARCHIVE RESET")
+                Store.toast(this, T("ARCHIVE RESET", "ARŞİV SIFIRLANDI"))
                 finish()
             },
-            Row("CANCEL", Ui.ICON_CLOSE, Ui.WHITE) { pinGate() }
+            Row(T("CANCEL", "İPTAL"), Ui.ICON_CLOSE, Ui.WHITE) { pinGate() }
         ))
     }
 
@@ -220,7 +220,7 @@ class VaultActivity : BaseActivity() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(Ui.text(this@VaultActivity, "‹", 18f).apply {
-                contentDescription = "Back"
+                contentDescription = T("Back", "Geri")
             setPadding(0, 0, dp(14), 0)
             setOnClickListener { finish() }
         })
@@ -241,20 +241,20 @@ class VaultActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(Ui.text(this@VaultActivity, "‹", 18f).apply {
-                contentDescription = "Back"
+                contentDescription = T("Back", "Geri")
                 setPadding(0, 0, dp(14), 0)
                 setOnClickListener { finish() }
             })
-            addView(Ui.kindLabel(this@VaultActivity, "ARCHIVE"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(Ui.kindLabel(this@VaultActivity, T("ARCHIVE", "ARŞİV")), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         val l = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         list = l
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             background = Ui.rounded(this@VaultActivity, Ui.SURFACE, 40f, Ui.BORDER2)
-            addView(dockItem("NOTE", Ui.ICON_NOTE) { editNote(null) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(dockItem(T("NOTE", "NOT"), Ui.ICON_NOTE) { editNote(null) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             addView(View(this@VaultActivity).apply { setBackgroundColor(Ui.BORDER) }, LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT))
-            addView(dockItem("IMAGE", Ui.ICON_SHOT) { pick() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(dockItem(T("IMAGE", "GÖRSEL"), Ui.ICON_SHOT) { pick() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         }
         show(FrameLayout(this).apply {
             addView(LinearLayout(this@VaultActivity).apply {
@@ -293,7 +293,7 @@ class VaultActivity : BaseActivity() {
         l.removeAllViews()
         val items = Vault.list(this)
         if (items.isEmpty()) {
-            l.addView(Ui.text(this, "Nothing yet.", 13f, Ui.GREY).apply {
+            l.addView(Ui.text(this, T("Nothing yet.", "Henüz bir şey yok."), 13f, Ui.GREY).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(64), 0, 0)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -432,18 +432,18 @@ class VaultActivity : BaseActivity() {
 
     private fun options(item: Vault.Item) {
         showSheet(item.kind, listOf(
-            Row("OPEN", Ui.ICON_OPEN, Ui.WHITE) { view(item) },
-            Row("UNDO", Ui.ICON_UNDO, Ui.WHITE) {
+            Row(T("OPEN", "AÇ"), Ui.ICON_OPEN, Ui.WHITE) { view(item) },
+            Row(T("UNDO", "GERİ AL"), Ui.ICON_UNDO, Ui.WHITE) {
                 Thread {
                     val ok = Vault.moveOut(this, item)
-                    runOnUiThread { Store.toast(this, if (ok) "MOVED TO MAIN LIST" else "NOT MOVED"); render() }
+                    runOnUiThread { Store.toast(this, if (ok) T("MOVED TO MAIN LIST", "ANA LİSTEYE TAŞINDI") else T("NOT MOVED", "TAŞINMADI")); render() }
                 }.start()
             },
-            Row("DELETE", Ui.ICON_TRASH, Ui.RED) {
+            Row(T("DELETE", "SİL"), Ui.ICON_TRASH, Ui.RED) {
                 main.postDelayed({
-                    showSheet("DELETE?", listOf(
-                        Row("DELETE", Ui.ICON_TRASH, Ui.RED) { Vault.delete(item.file); render() },
-                        Row("CANCEL", Ui.ICON_CLOSE, Ui.WHITE) {}
+                    showSheet(T("DELETE?", "SİLİNSİN Mİ?"), listOf(
+                        Row(T("DELETE", "SİL"), Ui.ICON_TRASH, Ui.RED) { Vault.delete(item.file); render() },
+                        Row(T("CANCEL", "İPTAL"), Ui.ICON_CLOSE, Ui.WHITE) {}
                     ))
                 }, 260)
             }
@@ -460,7 +460,7 @@ class VaultActivity : BaseActivity() {
             "IMAGE" -> Thread {
                 val b = decode(item, 2048)
                 runOnUiThread {
-                    if (b == null) { Store.toast(this, "COULDN'T OPEN"); return@runOnUiThread }
+                    if (b == null) { Store.toast(this, T("COULDN'T OPEN", "AÇILAMADI")); return@runOnUiThread }
                     val dlg = Dialog(this, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen)
                     dlg.window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
                     dlg.setContentView(ImageView(this).apply {
@@ -502,7 +502,7 @@ class VaultActivity : BaseActivity() {
                     }
                 }
             } catch (e: Throwable) {
-                runOnUiThread { Store.toast(this, "COULDN'T PLAY") }
+                runOnUiThread { Store.toast(this, T("COULDN'T PLAY", "OYNATILAMADI")) }
             }
         }.start()
     }
@@ -513,7 +513,7 @@ class VaultActivity : BaseActivity() {
         val et = EditText(this).apply {
             setTextColor(Ui.WHITE)
             setHintTextColor(Ui.DIM)
-            hint = "Write your note..."
+            hint = T("Write your note...", "Notunu yaz...")
             typeface = Typeface.MONOSPACE
             textSize = 15f
             gravity = Gravity.TOP
@@ -528,14 +528,14 @@ class VaultActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(Ui.text(this@VaultActivity, "‹", 18f).apply {
-                contentDescription = "Back"
+                contentDescription = T("Back", "Geri")
                 setPadding(0, 0, dp(14), 0)
                 setOnClickListener { showList() }
             })
-            addView(Ui.kindLabel(this@VaultActivity, "NOTE"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Ui.text(this@VaultActivity, if (item != null) Store.stamp(item.time) else "NEW", 10f, Ui.GREY))
+            addView(Ui.kindLabel(this@VaultActivity, T("NOTE", "NOT")), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(Ui.text(this@VaultActivity, if (item != null) Store.stamp(item.time) else T("NEW", "YENİ"), 10f, Ui.GREY))
         }
-        val save = Ui.pill(this, "SAVE") {
+        val save = Ui.pill(this, T("SAVE", "KAYDET")) {
             val text = et.text.toString()
             if (text.isNotBlank()) {
                 Vault.write(this, text.toByteArray(Charsets.UTF_8), "txt", item?.time ?: System.currentTimeMillis())
@@ -559,7 +559,7 @@ class VaultActivity : BaseActivity() {
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("image/*")
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        try { startActivityForResult(i, REQ_PICK) } catch (e: Throwable) { Store.toast(this, "COULDN'T OPEN GALLERY") }
+        try { startActivityForResult(i, REQ_PICK) } catch (e: Throwable) { Store.toast(this, T("COULDN'T OPEN GALLERY", "GALERİ AÇILAMADI")) }
     }
 
     @Deprecated("Deprecated in Java")
@@ -579,7 +579,7 @@ class VaultActivity : BaseActivity() {
                 } catch (e: Throwable) {
                 }
             }
-            runOnUiThread { Store.toast(this, if (n > 0) "$n ADDED" else "COULDN'T ADD"); render() }
+            runOnUiThread { Store.toast(this, if (n > 0) T("$n ADDED", "$n EKLENDİ") else T("COULDN'T ADD", "EKLENEMEDİ")); render() }
         }.start()
     }
 

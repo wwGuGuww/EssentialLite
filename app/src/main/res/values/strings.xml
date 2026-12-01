@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Essential Lite</string>
-    <string name="access_desc">Pressing the volume up and volume down keys together opens the Essential Lite quick-access panel.</string>
+    <string name="app_name">Dotmatter</string>
+    <string name="access_desc">Pressing the volume up and volume down keys together opens the Dotmatter quick-access panel. Screenshots are taken only when you ask for one.</string>
     <string name="sc_shot">Screenshot</string>
     <string name="sc_note">Not</string>
     <string name="sc_voice">Voice memo</string>

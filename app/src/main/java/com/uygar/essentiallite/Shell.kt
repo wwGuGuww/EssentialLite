@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit
 object Shell {
 
     fun run(vararg cmd: String): String? {
-        if (!Shot.ready()) return null
+        if (!Shot.shizuku()) return null
         return try {
             val m = Shizuku::class.java.getDeclaredMethod(
                 "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java
@@ -26,6 +26,7 @@ object Shell {
 
     /** Şu an ön planda olan uygulamanın paket adı (ör. com.instagram.android). */
     fun foregroundPackage(): String? {
+        if (!Shot.shizuku()) return KeyComboService.instance?.rootInActiveWindow?.packageName?.toString()
         val out = run("sh", "-c", "dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'")
         if (out == null) return null
         return Regex("""\s([a-zA-Z0-9_.]+)/""").find(out)?.groupValues?.get(1)

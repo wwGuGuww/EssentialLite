@@ -25,7 +25,7 @@ class CaptureWidget : AppWidgetProvider() {
         if (intent.action != ACTION_SHOT) return
         val pending = goAsync()
         Thread {
-            val msg = try { Shot.take(ctx) } catch (e: Throwable) { "ERROR" }
+            val msg = try { Shot.take(ctx) } catch (e: Throwable) { T("ERROR", "HATA") }
             Store.toast(ctx, msg)
             pending.finish()
         }.start()
@@ -43,7 +43,7 @@ class CaptureWidget : AppWidgetProvider() {
 
         private fun render(ctx: Context, mgr: AppWidgetManager, id: Int) {
             val views = RemoteViews(ctx.packageName, R.layout.widget)
-            val brand = SpannableString("● ESSENTIAL")
+            val brand = SpannableString("● DOTMATTER")
             brand.setSpan(ForegroundColorSpan(0xFFF0303A.toInt()), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             views.setTextViewText(R.id.txt_brand, brand)
             views.setTextViewText(R.id.txt_count, Store.all(ctx).size.toString().padStart(3, '0'))
@@ -60,9 +60,9 @@ class CaptureWidget : AppWidgetProvider() {
         }
 
         private fun lastLine(ctx: Context): String {
-            val e = Store.latest(ctx) ?: return "LAST: —"
+            val e = Store.latest(ctx) ?: return T("LAST: —", "SON: —")
             val p = e.preview
-            return "LAST ${e.kind} · ${Store.stamp(e.time)}" + if (p.isNotEmpty()) " · $p" else ""
+            return T("LAST ${Store.kindLabel(e.kind)} · ${Store.stamp(e.time)}", "SON ${Store.kindLabel(e.kind)} · ${Store.stamp(e.time)}") + if (p.isNotEmpty()) " · $p" else ""
         }
 
         /** 7×7 nokta ikonu: nokta 3dp, aralık 2dp; kapalı noktalar #262626. */

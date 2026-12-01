@@ -1,4 +1,4 @@
-<h1 align="center">ESSENTIAL ● LITE</h1>
+<h1 align="center">DOT ● MATTER</h1>
 
 <p align="center"><b>Capture anything in two keys.</b><br>
 A Nothing OS-style Android app for screenshots, notes and voice memos, with a quick-access panel, a dot-matrix toolbox and a phone ↔ PC link.</p>
