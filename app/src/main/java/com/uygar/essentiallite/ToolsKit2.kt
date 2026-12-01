@@ -462,7 +462,7 @@ class BatteryActivity : BaseActivity() {
         fun dp(v: Int) = ToolUi.dp(this, v)
         content.removeAllViews()
         val s = snap
-        val health = if (s.fullMah != null && s.designMah != null) (s.fullMah / s.designMah * 100).coerceAtMost(100.0).roundToInt() else null
+        val health = if (s.fullMah != null && s.designMah != null) (s.fullMah / s.designMah * 100).coerceAtMost(100.0).roundToInt().takeIf { it >= 40 } else null
 
         // Şarj
         content.addView(LinearLayout(this).apply {

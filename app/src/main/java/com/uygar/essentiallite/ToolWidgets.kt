@@ -142,7 +142,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     private fun alarm() {
         val all = AlarmStore.load(ctx).filter { it.on }
         val next = all.minByOrNull { AlarmStore.nextTrigger(it) }
-        header(T("ALARM", "ALARM"), if (all.isEmpty()) T("NO ALARMS ON", "AÇIK ALARM YOK") else T("${all.size} ALARMS ON", "${all.size} ALARM AÇIK"))
+        header(T("ALARM", "ALARM"), if (all.isEmpty()) T("NO ALARMS ON", "AÇIK ALARM YOK") else T(if (all.size == 1) "1 ALARM ON" else "${all.size} ALARMS ON", "${all.size} ALARM AÇIK"))
         val nx = AlarmStore.next(ctx)
         text(nx?.first ?: "--:--", 18f, 92f, 60f, WHITE, doto)
         text(nx?.second ?: T("SET AN ALARM", "ALARM KUR"), 18f, 118f, 10f, GREY, spacing = 0.14f)
@@ -189,7 +189,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
 
     private fun pil() {
         val s = BatteryWatch.snapshot(ctx)
-        val health = if (s.fullMah != null && s.designMah != null) (s.fullMah / s.designMah * 100).coerceAtMost(100.0).roundToInt() else null
+        val health = if (s.fullMah != null && s.designMah != null) (s.fullMah / s.designMah * 100).coerceAtMost(100.0).roundToInt().takeIf { it >= 40 } else null
         header(T("BATTERY", "PİL"), if (s.charging) T("CHARGING", "ŞARJ OLUYOR") + (s.remainMin?.let { " · $it ${T("MIN", "DK")}" } ?: "") else (s.remainMin?.let { "${it / 60}${T("H", "SA")} ${it % 60}${T("M", "DK")}" } ?: ""))
         text(s.level.toString(), 18f, 98f, 64f, WHITE, doto)
         text("%", 18f + width(s.level.toString(), 64f, doto) + 6f, 98f, 20f, GREY, doto)
