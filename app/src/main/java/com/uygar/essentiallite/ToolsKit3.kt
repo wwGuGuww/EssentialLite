@@ -616,8 +616,19 @@ class TimerActivity : BaseActivity() {
         pre.forEachIndexed { i, m ->
             presetRow.addView(choice(this, "$m ${T("MIN", "DK")}", total == m * 60, false, 11f) {
                 total = m * 60; restMs = -1; running = false; TimerAlarm.cancel(this); render()
-            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, if (i == pre.size - 1) 0 else dp(3), 0) })
+            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, dp(3), 0) })
         }
+        val custom = pre.none { total == it * 60 }
+        val customLabel = if (custom) "%d:%02d".format(total / 60, total % 60) else T("CUSTOM", "ÖZEL")
+        presetRow.addView(choice(this, customLabel, custom, false, 11f) {
+            NumberPrompt.show(this, T("TIMER LENGTH", "SAYAÇ SÜRESİ"), listOf(
+                NumberPrompt.Field(T("MINUTES", "DAKİKA"), (total / 60).toString()),
+                NumberPrompt.Field(T("SECONDS", "SANİYE"), (total % 60).toString())
+            )) { v ->
+                val seconds = (v[0].toIntOrNull() ?: 0).coerceIn(0, 999) * 60 + (v[1].toIntOrNull() ?: 0).coerceIn(0, 59)
+                if (seconds > 0) { total = seconds; restMs = -1; running = false; TimerAlarm.cancel(this); render() }
+            }
+        }, LinearLayout.LayoutParams(0, dp(44), 1.2f).apply { setMargins(dp(3), 0, 0, 0) })
         controls.removeAllViews()
         controls.addView(circleBtn(this, T("RESET", "SIFIRLA"), 88, Ui.LINE) { reset() }, LinearLayout.LayoutParams(dp(88), dp(88)))
         controls.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -658,7 +669,9 @@ class CalcAdvActivity : BaseActivity() {
     private var value = "1250"
 
     // KDV
-    private var rate = 20
+    private var rate = 20.0
+
+    private fun rateText(r: Double) = if (r % 1.0 == 0.0) r.toInt().toString() else r.toString().replace('.', ',')
     private var incl = false
 
     // Kredi
@@ -903,10 +916,18 @@ class CalcAdvActivity : BaseActivity() {
         val total = base + vatAmt
         val rates = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            listOf(1, 10, 20).forEachIndexed { i, r ->
-                addView(choice(this@CalcAdvActivity, "%$r", rate == r, false, 12f) { rate = r; build() },
-                    LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, if (i == 2) 0 else dp(3), 0) })
+            val fixed = listOf(1.0, 10.0, 20.0)
+            fixed.forEachIndexed { i, r ->
+                addView(choice(this@CalcAdvActivity, "%" + rateText(r), rate == r, false, 12f) { rate = r; build() },
+                    LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(if (i == 0) 0 else dp(3), 0, dp(3), 0) })
             }
+            val custom = rate !in fixed
+            addView(choice(this@CalcAdvActivity, if (custom) "%" + rateText(rate) else T("CUSTOM", "ÖZEL"), custom, false, 12f) {
+                NumberPrompt.show(this@CalcAdvActivity, T("VAT RATE", "KDV ORANI"),
+                    listOf(NumberPrompt.Field("%", if (custom) rateText(rate) else "", decimal = true))) { v ->
+                    v[0].replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..100.0 }?.let { rate = it; build() }
+                }
+            }, LinearLayout.LayoutParams(0, dp(44), 1.2f).apply { setMargins(dp(3), 0, 0, 0) })
         }
         val dir = Ui.text(this, "", 11f, Ui.WHITE, bold = true).apply {
             text = SpannableStringBuilder("● " + (if (incl) T("VAT INCLUDED → EXCLUDED", "KDV DAHİL → HARİÇ") else T("VAT EXCLUDED → INCLUDED", "KDV HARİÇ → DAHİL"))).also { it.setSpan(ForegroundColorSpan(Ui.RED), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
@@ -917,7 +938,7 @@ class CalcAdvActivity : BaseActivity() {
         }
         val outs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            listOf(Triple(T("NET AMOUNT", "NET TUTAR"), fix2(base), Ui.WHITE), Triple(T("VAT $rate%", "KDV %$rate"), fix2(vatAmt), Ui.RED), Triple(T("TOTAL", "TOPLAM"), fix2(total), Ui.WHITE)).forEachIndexed { i, (l, t, c) ->
+            listOf(Triple(T("NET AMOUNT", "NET TUTAR"), fix2(base), Ui.WHITE), Triple(T("VAT ${rateText(rate)}%", "KDV %${rateText(rate)}"), fix2(vatAmt), Ui.RED), Triple(T("TOTAL", "TOPLAM"), fix2(total), Ui.WHITE)).forEachIndexed { i, (l, t, c) ->
                 addView(LinearLayout(this@CalcAdvActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     addView(Ui.text(this@CalcAdvActivity, l, 10f, Ui.GREY).apply { letterSpacing = 0.14f })

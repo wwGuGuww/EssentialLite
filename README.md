@@ -63,7 +63,7 @@ Captures stay on the device. The optional Gemini features (AI tags, summaries, "
 
 ## Install
 
-Grab **Dotmatter 1.1** from the [Releases](../../releases/latest) page and install it (Android 8.0+). It installs over 1.0 and keeps your data. It is signed with a debug key for now, so Android may ask you to allow installs from your browser or file manager. If screenshots do not work after updating, turn the accessibility service off and on once.
+Grab **Dotmatter 1.2** from the [Releases](../../releases/latest) page and install it (Android 8.0+). It installs over earlier versions and keeps your data. It is signed with a debug key for now, so Android may ask you to allow installs from your browser or file manager. If screenshots do not work after updating, turn the accessibility service off and on once.
 
 ## Build
 

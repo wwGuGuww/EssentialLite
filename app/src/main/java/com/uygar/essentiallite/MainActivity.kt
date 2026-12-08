@@ -360,9 +360,22 @@ class MainActivity : BaseActivity(), Shizuku.OnRequestPermissionResultListener {
     }
 
     private fun takeShot() {
-        Ui.flashActivity(this)
         Thread {
-            val msg = try { Shot.take(this) } catch (e: Throwable) { T("ERROR", "HATA") }
+            val bmp = try { Shot.grab() } catch (e: Throwable) { null }
+            if (bmp == null) {
+                val msg = try { Shot.take(this) } catch (e: Throwable) { T("ERROR", "HATA") }
+                runOnUiThread { Store.toast(this, msg); renderList(false) }
+                return@Thread
+            }
+            runOnUiThread { Ui.flashActivity(this) }
+            val msg = try {
+                val file = Store.newFile(this, "png")
+                Shot.write(this, bmp, file, null)
+                bmp.recycle()
+                val app = applicationContext
+                Thread { Ocr.afterSave(app, file) }.start()
+                T("SCREEN SAVED", "EKRAN KAYDEDİLDİ")
+            } catch (e: Throwable) { T("COULDN'T SAVE", "KAYDEDİLEMEDİ") }
             runOnUiThread { Store.toast(this, msg); renderList(false) }
         }.start()
     }
