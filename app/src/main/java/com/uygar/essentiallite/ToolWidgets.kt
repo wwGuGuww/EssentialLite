@@ -41,34 +41,34 @@ private const val TILE = 0xFF141414.toInt()
  * Araç widget'larının resmi (tasarım 24). Her widget siyah, 32 dp yuvarlak, nokta matrisi bir resim olarak çizilir;
  * böylece ana ekranda Doto yazı tipiyle tasarımdaki gibi görünür. Koordinatlar dp cinsindendir (4×2 = 372×176).
  */
-class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) {
-    private val d = ctx.resources.displayMetrics.density
+class Art(internal val ctx: Context, private val wDp: Int, private val hDp: Int) {
+    internal val d = ctx.resources.displayMetrics.density
     private val bmp = Bitmap.createBitmap((wDp * d).toInt(), (hDp * d).toInt(), Bitmap.Config.ARGB_8888)
-    private val c = Canvas(bmp)
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val doto: Typeface = ResourcesCompat.getFont(ctx, R.font.doto_family) ?: Typeface.MONOSPACE
+    internal val c = Canvas(bmp)
+    internal val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    internal val doto: Typeface = ResourcesCompat.getFont(ctx, R.font.doto_family) ?: Typeface.MONOSPACE
     private val mono: Typeface = Typeface.MONOSPACE
     private val right = wDp - 18f
 
-    private fun text(s: String, x: Float, y: Float, size: Float, color: Int, tf: Typeface = mono, bold: Boolean = false,
+    internal fun text(s: String, x: Float, y: Float, size: Float, color: Int, tf: Typeface = mono, bold: Boolean = false,
                      align: Paint.Align = Paint.Align.LEFT, spacing: Float = 0f) {
         p.reset(); p.isAntiAlias = true
         p.typeface = tf; p.textSize = size * d; p.color = color; p.isFakeBoldText = bold; p.textAlign = align; p.letterSpacing = spacing
         c.drawText(s, x * d, y * d, p)
     }
 
-    private fun width(s: String, size: Float, tf: Typeface = mono, bold: Boolean = false, spacing: Float = 0f): Float {
+    internal fun width(s: String, size: Float, tf: Typeface = mono, bold: Boolean = false, spacing: Float = 0f): Float {
         p.reset(); p.typeface = tf; p.textSize = size * d; p.isFakeBoldText = bold; p.letterSpacing = spacing
         return p.measureText(s) / d
     }
 
-    private fun rr(l: Float, t: Float, r: Float, b: Float, rad: Float, fill: Int? = null, stroke: Int? = null) {
+    internal fun rr(l: Float, t: Float, r: Float, b: Float, rad: Float, fill: Int? = null, stroke: Int? = null) {
         val rect = RectF(l * d, t * d, r * d, b * d)
         if (fill != null) { p.reset(); p.isAntiAlias = true; p.color = fill; c.drawRoundRect(rect, rad * d, rad * d, p) }
         if (stroke != null) { p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = stroke; c.drawRoundRect(rect, rad * d, rad * d, p) }
     }
 
-    private fun dot(x: Float, y: Float, r: Float, color: Int) {
+    internal fun dot(x: Float, y: Float, r: Float, color: Int) {
         p.reset(); p.isAntiAlias = true; p.color = color
         c.drawCircle(x * d, y * d, r * d, p)
     }
@@ -102,7 +102,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
     }
 
     private fun frame() {
-        rr(0.5f, 0.5f, wDp - 0.5f, hDp - 0.5f, 32f, 0xFF000000.toInt(), EDGE)
+        rr(0.5f, 0.5f, wDp - 0.5f, hDp - 0.5f, if (hDp != 80) 32f else if (wDp == 176) 28f else 40f, 0xFF000000.toInt(), EDGE)
     }
 
     private fun tempo(b: Int) = when {
@@ -125,6 +125,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
             "memento" -> memento()
             "saat2" -> saat2()
             "pil2" -> pil2()
+            else -> small(kind)
         }
         return bmp
     }
@@ -202,7 +203,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
         cells(s.level, s.charging, 18f, 138f, 154f, 3f)
     }
 
-    private fun cells(level: Int, charging: Boolean, x0: Float, top: Float, bottom: Float, gap: Float) {
+    internal fun cells(level: Int, charging: Boolean, x0: Float, top: Float, bottom: Float, gap: Float) {
         val n = 10
         val w = (wDp - x0 * 2 - gap * (n - 1)) / n
         val lit = (level / 10f).roundToInt()
@@ -306,7 +307,7 @@ class Art(private val ctx: Context, private val wDp: Int, private val hDp: Int) 
 
 /** Tüm araç widget'larının tanımı: tür, boyut (dp) ve dokununca açılan ekran. */
 object ToolWidgets {
-    class Def(val kind: String, val cls: Class<out AppWidgetProvider>, val w: Int, val h: Int, val target: Class<*>)
+    class Def(val kind: String, val cls: Class<out AppWidgetProvider>, val w: Int, val h: Int, val target: Class<*>, val start: Boolean = false)
 
     val DEFS = listOf(
         Def("saat", WSaat::class.java, 372, 176, ClockActivity::class.java),
@@ -321,23 +322,51 @@ object ToolWidgets {
         Def("pc", WPc::class.java, 372, 176, LinkActivity::class.java),
         Def("memento", WMemento::class.java, 372, 176, MementoActivity::class.java),
         Def("saat2", WSaat2::class.java, 176, 176, ClockActivity::class.java),
-        Def("pil2", WPil2::class.java, 176, 176, BatteryActivity::class.java)
+        Def("pil2", WPil2::class.java, 176, 176, BatteryActivity::class.java),
+        Def("s_saat", S1Saat::class.java, 80, 80, ClockActivity::class.java),
+        Def("s_pil", S1Pil::class.java, 80, 80, BatteryActivity::class.java),
+        Def("s_alarm", S1Alarm::class.java, 80, 80, AlarmActivity::class.java),
+        Def("s_sayac", S1Sayac::class.java, 80, 80, TimerActivity::class.java, start = true),
+        Def("s_ekran", S1Ekran::class.java, 80, 80, QuickShotActivity::class.java),
+        Def("s_not", S1Not::class.java, 80, 80, NoteActivity::class.java),
+        Def("s_ses", S1Ses::class.java, 80, 80, RecordActivity::class.java),
+        Def("s_pc", S1Pc::class.java, 80, 80, LinkActivity::class.java),
+        Def("s_qr", S1Qr::class.java, 80, 80, LinkScanActivity::class.java),
+        Def("s_sifre", S1Sifre::class.java, 80, 80, PasswordActivity::class.java),
+        Def("m_saat", S2Saat::class.java, 176, 80, ClockActivity::class.java),
+        Def("m_alarm", S2Alarm::class.java, 176, 80, AlarmActivity::class.java),
+        Def("m_pil", S2Pil::class.java, 176, 80, BatteryActivity::class.java),
+        Def("m_sayac", S2Sayac::class.java, 176, 80, TimerActivity::class.java, start = true),
+        Def("m_metro", S2Metro::class.java, 176, 80, MetronomeActivity::class.java, start = true),
+        Def("m_memento", S2Memento::class.java, 176, 80, MementoActivity::class.java),
+        Def("l_yakala", S4Yakala::class.java, 372, 80, MainActivity::class.java),
+        Def("l_ozet", S4Ozet::class.java, 372, 80, ClockActivity::class.java),
+        Def("l_krono", S4Krono::class.java, 372, 80, StopwatchActivity::class.java, start = true)
     )
 
     fun def(kind: String) = DEFS.first { it.kind == kind }
 
-    private fun open(ctx: Context, code: Int, target: Class<*>): PendingIntent =
-        PendingIntent.getActivity(ctx, code, Intent(ctx, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun open(ctx: Context, code: Int, target: Class<*>, start: Boolean = false): PendingIntent =
+        PendingIntent.getActivity(ctx, code, Intent(ctx, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("start", start), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun action(ctx: Context, code: Int, act: String): PendingIntent =
         PendingIntent.getBroadcast(ctx, code, Intent(ctx, WidgetAction::class.java).setAction(act), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int, d: Def) {
-        val rv = RemoteViews(ctx.packageName, R.layout.widget_tool)
+        val bar = d.w == 372 && d.h == 80
+        val rv = RemoteViews(ctx.packageName, if (bar) R.layout.widget_bar else R.layout.widget_tool)
         rv.setImageViewBitmap(R.id.img, runCatching { Art(ctx, d.w, d.h).render(d.kind) }.getOrNull())
         val base = d.kind.hashCode() and 0xFFFFF
-        rv.setOnClickPendingIntent(R.id.hit, open(ctx, base, d.target))
+        rv.setOnClickPendingIntent(R.id.hit, open(ctx, base, d.target, d.start && d.kind != "l_krono"))
         when (d.kind) {
+            "s_sifre" -> rv.setOnClickPendingIntent(R.id.hit, action(ctx, base, WidgetAction.COPY))
+            "l_yakala" -> {
+                rv.setOnClickPendingIntent(R.id.btnA, open(ctx, base + 1, QuickShotActivity::class.java))
+                rv.setOnClickPendingIntent(R.id.btnB, open(ctx, base + 2, NoteActivity::class.java))
+                rv.setOnClickPendingIntent(R.id.btnC, open(ctx, base + 3, RecordActivity::class.java))
+            }
+            "l_krono" -> rv.setOnClickPendingIntent(R.id.btnC, open(ctx, base + 1, StopwatchActivity::class.java, true))
+            "l_ozet" -> {}
             "sifre" -> {
                 rv.setViewVisibility(R.id.overlay, View.VISIBLE)
                 rv.setOnClickPendingIntent(R.id.btnL, action(ctx, base + 1, WidgetAction.REGEN))
@@ -348,7 +377,7 @@ object ToolWidgets {
                 rv.setOnClickPendingIntent(R.id.btnL, open(ctx, base + 1, LinkSendActivity::class.java))
                 rv.setOnClickPendingIntent(R.id.btnR, open(ctx, base + 2, LinkControlActivity::class.java))
             }
-            else -> rv.setViewVisibility(R.id.overlay, View.GONE)
+            else -> if (d.h != 80) rv.setViewVisibility(R.id.overlay, View.GONE)
         }
         runCatching { mgr.updateAppWidget(id, rv) }
     }
@@ -367,15 +396,19 @@ object ToolWidgets {
         val app = ctx.applicationContext
         val stamp = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime }.getOrDefault(0L)
         val sp = app.getSharedPreferences("essentiallite_prefs", Context.MODE_PRIVATE)
-        if (sp.getLong("widget_preview_at", 0L) == stamp) return
         val mgr = AppWidgetManager.getInstance(app)
         for (d in DEFS) {
-            val rv = RemoteViews(app.packageName, R.layout.widget_tool)
+            val key = "widget_preview_${d.kind}"
+            if (sp.getLong(key, 0L) == stamp) continue
+            val bar = d.w == 372 && d.h == 80
+            val rv = RemoteViews(app.packageName, if (bar) R.layout.widget_bar else R.layout.widget_tool)
             rv.setImageViewBitmap(R.id.img, runCatching { Art(app, d.w, d.h).render(d.kind) }.getOrNull())
-            rv.setViewVisibility(R.id.overlay, View.GONE)
-            runCatching { mgr.setWidgetPreview(ComponentName(app, d.cls), android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, rv) }
+            if (!bar) rv.setViewVisibility(R.id.overlay, View.GONE)
+            // Sistem saatte birkaç çağrıya izin verir: olmayanlar sonraki açılışta yeniden denenir.
+            val done = runCatching { mgr.setWidgetPreview(ComponentName(app, d.cls), android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, rv) }.getOrDefault(false)
+            if (!done) break
+            sp.edit().putLong(key, stamp).apply()
         }
-        sp.edit().putLong("widget_preview_at", stamp).apply()
     }
 
     fun any(ctx: Context): Boolean {
@@ -410,6 +443,25 @@ class WPc : ToolWidget("pc")
 class WMemento : ToolWidget("memento")
 class WSaat2 : ToolWidget("saat2")
 class WPil2 : ToolWidget("pil2")
+class S1Saat : ToolWidget("s_saat")
+class S1Pil : ToolWidget("s_pil")
+class S1Alarm : ToolWidget("s_alarm")
+class S1Sayac : ToolWidget("s_sayac")
+class S1Ekran : ToolWidget("s_ekran")
+class S1Not : ToolWidget("s_not")
+class S1Ses : ToolWidget("s_ses")
+class S1Pc : ToolWidget("s_pc")
+class S1Qr : ToolWidget("s_qr")
+class S1Sifre : ToolWidget("s_sifre")
+class S2Saat : ToolWidget("m_saat")
+class S2Alarm : ToolWidget("m_alarm")
+class S2Pil : ToolWidget("m_pil")
+class S2Sayac : ToolWidget("m_sayac")
+class S2Metro : ToolWidget("m_metro")
+class S2Memento : ToolWidget("m_memento")
+class S4Yakala : ToolWidget("l_yakala")
+class S4Ozet : ToolWidget("l_ozet")
+class S4Krono : ToolWidget("l_krono")
 
 /** Her dakikanın başında widget'ları yeniler (saat, pil, alarm kalan süresi, PC durumu). Widget yoksa durur. */
 object WidgetTick {
@@ -440,7 +492,7 @@ class WidgetAction : BroadcastReceiver() {
         when (intent.action) {
             REGEN -> { sp.edit().putString("w_pass", PasswordActivity.sample(16)).apply(); ToolWidgets.refreshAll(app) }
             COPY -> {
-                val pass = sp.getString("w_pass", null) ?: return
+                val pass = sp.getString("w_pass", null) ?: PasswordActivity.sample(16).also { sp.edit().putString("w_pass", it).apply() }
                 val clip = ClipData.newPlainText("PASSWORD", pass)
                 if (Build.VERSION.SDK_INT >= 33) clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
                 (app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)

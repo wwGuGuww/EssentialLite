@@ -190,6 +190,82 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x2" />
         </receiver>
+        <receiver android:name=".S1Saat" android:exported="true" android:label="Dotmatter · Clock 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Pil" android:exported="true" android:label="Dotmatter · Battery 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Alarm" android:exported="true" android:label="Dotmatter · Alarm 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Sayac" android:exported="true" android:label="Dotmatter · Timer 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Ekran" android:exported="true" android:label="Dotmatter · Screenshot 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Not" android:exported="true" android:label="Dotmatter · Note 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Ses" android:exported="true" android:label="Dotmatter · Voice memo 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Pc" android:exported="true" android:label="Dotmatter · PC link 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Qr" android:exported="true" android:label="Dotmatter · Pair by QR 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S1Sifre" android:exported="true" android:label="Dotmatter · Password 1×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1x1" />
+        </receiver>
+        <receiver android:name=".S2Saat" android:exported="true" android:label="Dotmatter · Clock 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <receiver android:name=".S2Alarm" android:exported="true" android:label="Dotmatter · Alarm 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <receiver android:name=".S2Pil" android:exported="true" android:label="Dotmatter · Battery 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <receiver android:name=".S2Sayac" android:exported="true" android:label="Dotmatter · Timer 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <receiver android:name=".S2Metro" android:exported="true" android:label="Dotmatter · Metronome 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <receiver android:name=".S2Memento" android:exported="true" android:label="Dotmatter · Memento mori 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <receiver android:name=".S4Yakala" android:exported="true" android:label="Dotmatter · Capture 4×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x1" />
+        </receiver>
+        <receiver android:name=".S4Ozet" android:exported="true" android:label="Dotmatter · Clock · battery · alarm 4×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x1" />
+        </receiver>
+        <receiver android:name=".S4Krono" android:exported="true" android:label="Dotmatter · Stopwatch 4×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x1" />
+        </receiver>
         <receiver android:name=".WidgetTickReceiver" android:exported="false" />
         <receiver android:name=".WidgetAction" android:exported="false" />
         <activity android:name=".MementoActivity" android:exported="false" android:screenOrientation="portrait" />

@@ -296,6 +296,7 @@ class MetronomeActivity : BaseActivity() {
         })
         right.textSize = 11f
         render()
+        if (savedInstanceState == null && intent.getBooleanExtra("start", false)) toggle()
     }
 
     private fun setBpm(v: Int) {
@@ -513,6 +514,7 @@ class TimerActivity : BaseActivity() {
         })
         stateView.textSize = 11f
         render()
+        if (savedInstanceState == null && intent.getBooleanExtra("start", false)) toggle()
     }
 
     private fun setMode(m: Int) {

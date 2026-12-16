@@ -1279,6 +1279,7 @@ class StopwatchActivity : BaseActivity() {
         update()
         renderControls()
         renderLaps()
+        if (savedInstanceState == null && intent.getBooleanExtra("start", false)) toggle()
     }
 
     private fun toggle() {
