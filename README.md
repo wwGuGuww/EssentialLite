@@ -18,6 +18,7 @@ A Nothing OS-style Android app for screenshots, notes and voice memos, with a po
 
 ## What's new
 
+- **19 small widgets** (1.3) in 1×1, 2×1 and 4×1 sizes.
 - **New name:** Essential Lite is now Dotmatter.
 - **Screenshots without Shizuku** on Android 11+, through the accessibility service. Shizuku is optional.
 - **Smaller pop-up** with line icons. Pinned (or recent) notes open and can be copied right inside it.
@@ -41,7 +42,7 @@ Press **volume up + volume down** together from any app and the pop-up opens on 
 
 <p align="center"><img src="assets/widgets.png" alt="Dotmatter home screen widgets"></p>
 
-Clock, alarm, stopwatch, timer, calculator, battery, spirit level, metronome, password, PC link and memento mori, plus small clock and battery widgets.
+Clock, alarm, stopwatch, timer, calculator, battery, spirit level, metronome, password, PC link and memento mori, plus small clock and battery widgets. There are also 19 compact ones: round 1×1 buttons (screenshot, note, voice, clock, battery, alarm, timer and more), 2×1 pills and 4×1 bars.
 
 ## Tools
 
@@ -63,7 +64,7 @@ Captures stay on the device. The optional Gemini features (AI tags, summaries, "
 
 ## Install
 
-Grab **Dotmatter 1.2** from the [Releases](../../releases/latest) page and install it (Android 8.0+). It installs over earlier versions and keeps your data. It is signed with a debug key for now, so Android may ask you to allow installs from your browser or file manager. If screenshots do not work after updating, turn the accessibility service off and on once.
+Grab **Dotmatter 1.3** from the [Releases](../../releases/latest) page and install it (Android 8.0+). It installs over earlier versions and keeps your data. It is signed with a debug key for now, so Android may ask you to allow installs from your browser or file manager. If screenshots do not work after updating, turn the accessibility service off and on once.
 
 ## Build
 
