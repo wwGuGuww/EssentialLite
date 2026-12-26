@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2x1 alarm widget: left part opens the alarms, the right part (the switch) turns the next alarm on or off. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/img"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:weightSum="100">
+
+        <FrameLayout
+            android:id="@+id/hit"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="62" />
+
+        <FrameLayout
+            android:id="@+id/btnR"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="38" />
+    </LinearLayout>
+</FrameLayout>

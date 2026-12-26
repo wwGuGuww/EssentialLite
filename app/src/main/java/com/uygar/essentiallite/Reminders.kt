@@ -8,6 +8,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
 import java.util.Locale
@@ -15,7 +18,6 @@ import java.util.Locale
 /** Nottan tarih/saat bulma, alarm kurma ve bildirim. */
 object Reminders {
     private const val CHANNEL = "reminders"
-    const val EXTRA_PATH = "path"
 
     private val DAYS = mapOf(
         "pazartesi" to Calendar.MONDAY, "salı" to Calendar.TUESDAY, "çarşamba" to Calendar.WEDNESDAY,
@@ -156,42 +158,222 @@ object Reminders {
         return if (cal.timeInMillis > now) cal.timeInMillis else null
     }
 
-    private fun pending(ctx: Context, f: File): PendingIntent =
-        PendingIntent.getBroadcast(
-            ctx, f.nameWithoutExtension.hashCode(),
-            Intent(ctx, ReminderReceiver::class.java).putExtra(EXTRA_PATH, f.absolutePath),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+    const val NONE = 0
+    const val DAILY = 1
+    const val WEEKLY = 2
+    const val MONTHLY = 3
+    const val YEARLY = 4
 
-    /** Alarmı kurar ve zamanı kayda yazar. */
-    fun set(ctx: Context, f: File, at: Long) {
-        Info.update(f) { it.copy(remind = at) }
-        val am = ctx.getSystemService(AlarmManager::class.java)
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(ctx, f))
+    /**
+     * Bir hatırlatıcı. [start] tekrarın ilk zamanı, [at] sıradaki zaman, [note] bağlı kaydın dosya adı
+     * (yoksa boş), [snooze] ertelenen zaman, [fired] tek seferlik olanın bildirimi gösterildi mi.
+     */
+    data class Item(
+        val id: Long, val title: String, val start: Long, val at: Long, val repeat: Int,
+        val note: String = "", val snooze: Long = 0L, val fired: Boolean = false
+    ) {
+        /** Listede gösterilen zaman. */
+        val shown: Long get() = if (snooze > 0) snooze else at
+        fun overdue(now: Long = System.currentTimeMillis()) = repeat == NONE && shown <= now
     }
 
-    fun cancel(ctx: Context, f: File) {
-        Info.update(f) { it.copy(remind = 0L) }
-        ctx.getSystemService(AlarmManager::class.java).cancel(pending(ctx, f))
+    private fun file(ctx: Context) = File(Store.dir(ctx), "reminders.json")
+
+    private fun decode(text: String): List<Item> = runCatching {
+        val a = JSONArray(text)
+        (0 until a.length()).map { i ->
+            val j = a.getJSONObject(i)
+            Item(
+                j.getLong("id"), j.optString("title"), j.getLong("start"), j.getLong("at"),
+                j.optInt("repeat"), j.optString("note"), j.optLong("snooze"), j.optBoolean("fired")
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    @Synchronized
+    fun load(ctx: Context): List<Item> = file(ctx).let { if (it.exists()) decode(it.readText()) else emptyList() }
+
+    @Synchronized
+    private fun store(ctx: Context, items: List<Item>) {
+        val a = JSONArray()
+        items.forEach {
+            a.put(JSONObject().put("id", it.id).put("title", it.title).put("start", it.start).put("at", it.at)
+                .put("repeat", it.repeat).put("note", it.note).put("snooze", it.snooze).put("fired", it.fired))
+        }
+        file(ctx).writeText(a.toString())
     }
 
-    /** Cihaz yeniden başlayınca ya da uygulama güncellenince bekleyen alarmları yeniden kurar. */
-    fun rescheduleAll(ctx: Context) {
-        val now = System.currentTimeMillis()
-        Store.all(ctx).filter { it.remind > now }.forEach {
-            ctx.getSystemService(AlarmManager::class.java)
-                .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, it.remind, pending(ctx, it.file))
+    fun find(ctx: Context, id: Long) = load(ctx).firstOrNull { it.id == id }
+
+    /** Bağlı kaydın dosyası; kayıt silinmiş ya da gizlenmişse null. */
+    fun noteFile(ctx: Context, item: Item): File? =
+        if (item.note.isBlank()) null else File(Store.dir(ctx), item.note).takeIf { it.exists() }
+
+    /** Silinen ya da gizlenen kayda bağlı hatırlatıcılar gösterilmez. */
+    fun visible(ctx: Context): List<Item> =
+        load(ctx).filter { it.note.isBlank() || noteFile(ctx, it) != null }.sortedBy { it.shown }
+
+    /** Başlık; kayda bağlıysa her seferinde kayıttan okunur (kopyası saklanmaz). */
+    fun label(ctx: Context, item: Item): String {
+        val f = noteFile(ctx, item)
+        if (f != null) {
+            val own = Info.read(f).title.ifBlank {
+                if (f.extension == "txt") f.useLines { l -> l.firstOrNull { it.isNotBlank() }?.take(80) }.orEmpty() else ""
+            }
+            return own.ifBlank { T("Note reminder", "Not hatırlatıcısı") }
+        }
+        return item.title.ifBlank { T("Reminder", "Hatırlatıcı") }
+    }
+
+    private fun field(repeat: Int) = when (repeat) {
+        DAILY -> Calendar.DAY_OF_YEAR
+        WEEKLY -> Calendar.WEEK_OF_YEAR
+        MONTHLY -> Calendar.MONTH
+        else -> Calendar.YEAR
+    }
+
+    /** Tekrarın [after] zamanından sonraki ilk zamanı. Hep [start]'tan sayılır: ayın 31'i kaymaz. */
+    fun next(start: Long, repeat: Int, after: Long): Long {
+        if (repeat == NONE || start > after) return start
+        var k = 0
+        while (true) {
+            val t = Calendar.getInstance().apply { timeInMillis = start; add(field(repeat), k) }.timeInMillis
+            if (t > after) return t
+            k++
         }
     }
 
-    internal fun notify(ctx: Context, f: File) {
+    /** [from, to) aralığında (takvimde bir gün) hatırlatıcı var mı. */
+    fun occurs(item: Item, from: Long, to: Long): Boolean {
+        if (item.shown in from until to) return true
+        if (item.repeat == NONE || item.at >= to) return false
+        return next(item.start, item.repeat, maxOf(from, item.at) - 1) < to
+    }
+
+    private fun pending(ctx: Context, id: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            ctx, id.hashCode(),
+            Intent(ctx, ReminderReceiver::class.java).setData(Uri.parse("remind:$id")).putExtra(EXTRA_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun due(item: Item): Long? = when {
+        item.snooze > 0 -> if (item.repeat == NONE) item.snooze else minOf(item.snooze, item.at)
+        item.repeat != NONE || !item.fired -> item.at
+        else -> null
+    }
+
+    /** Sıradaki alarmı kurar (tam zamanlı); gerek yoksa kaldırır. */
+    private fun schedule(ctx: Context, item: Item) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val due = due(item)
+        if (due == null) { am.cancel(pending(ctx, item.id)); return }
+        try {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, pending(ctx, item.id))
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, pending(ctx, item.id))
+        }
+    }
+
+    /** Kayıt kartında görünen hatırlatıcı zamanını eşitler. */
+    private fun mirror(ctx: Context, item: Item, removed: Boolean = false) {
+        val f = noteFile(ctx, item) ?: return
+        val at = if (!removed && item.shown > System.currentTimeMillis()) item.shown else 0L
+        if (Info.read(f).remind != at) Info.update(f) { it.copy(remind = at) }
+    }
+
+    /** Ekler ya da günceller, alarmını kurar. */
+    @Synchronized
+    fun save(ctx: Context, item: Item) {
+        store(ctx, load(ctx).filter { it.id != item.id } + item)
+        mirror(ctx, item)
+        schedule(ctx, item)
+        refresh(ctx)
+    }
+
+    @Synchronized
+    fun remove(ctx: Context, id: Long) {
+        val item = find(ctx, id) ?: return
+        store(ctx, load(ctx).filter { it.id != id })
+        mirror(ctx, item, removed = true)
+        ctx.getSystemService(AlarmManager::class.java).cancel(pending(ctx, id))
+        ctx.getSystemService(NotificationManager::class.java).cancel(id.hashCode())
+        refresh(ctx)
+    }
+
+    private fun refresh(ctx: Context) {
+        val app = ctx.applicationContext
+        Thread { runCatching { ToolWidgets.refreshAll(app); CaptureWidget.refreshAll(app) } }.start()
+    }
+
+    /** Kayda bağlı hatırlatıcı kurar (kayıt başına bir tane). */
+    fun set(ctx: Context, f: File, at: Long, repeat: Int = NONE) {
+        val old = load(ctx).firstOrNull { it.note == f.name }
+        save(ctx, Item(old?.id ?: System.currentTimeMillis(), "", at, at, repeat, f.name))
+    }
+
+    fun cancel(ctx: Context, f: File) {
+        load(ctx).filter { it.note == f.name }.forEach { remove(ctx, it.id) }
+        Info.update(f) { it.copy(remind = 0L) }
+    }
+
+    /** Eski sürümde yalnızca kayıt bilgisinde duran hatırlatıcıları listeye taşır. */
+    @Synchronized
+    fun migrate(ctx: Context) {
+        val known = load(ctx).map { it.note }.toSet()
+        val old = Store.all(ctx).filter { it.remind > 0 && it.file.name !in known }
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        old.forEachIndexed { i, e ->
+            am.cancel(PendingIntent.getBroadcast(
+                ctx, e.file.nameWithoutExtension.hashCode(), Intent(ctx, ReminderReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            ))
+            val item = Item(System.currentTimeMillis() + i, "", e.remind, e.remind, NONE, e.file.name)
+            store(ctx, load(ctx) + item)
+            schedule(ctx, item)
+        }
+    }
+
+    /**
+     * Cihaz yeniden başlayınca, uygulama güncellenince ya da yedek dönünce alarmları yeniden kurar.
+     * Telefon kapalıyken zamanı geçenler hemen bildirilir.
+     */
+    fun rescheduleAll(ctx: Context) {
+        migrate(ctx)
+        val now = System.currentTimeMillis()
+        load(ctx).forEach {
+            val due = due(it)
+            if (due != null && due <= now) fire(ctx, it.id) else schedule(ctx, it)
+        }
+    }
+
+    /** Zamanı gelen hatırlatıcı: bildirim gösterir, tekrarlıysa sıradakini kurar. */
+    @Synchronized
+    internal fun fire(ctx: Context, id: Long) {
+        val item = find(ctx, id) ?: return
+        if (item.note.isNotBlank() && noteFile(ctx, item) == null) return
+        notify(ctx, item)
+        val now = System.currentTimeMillis() + 1000
+        var done = item
+        if (done.snooze in 1..now) done = done.copy(snooze = 0L)
+        if (done.at <= now) {
+            done = if (done.repeat == NONE) done.copy(fired = true)
+            else done.copy(at = next(done.start, done.repeat, now))
+        }
+        save(ctx, done)
+    }
+
+    private fun notify(ctx: Context, item: Item) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, T("Reminders", "Hatırlatıcılar"), NotificationManager.IMPORTANCE_HIGH))
-        val entry = Store.all(ctx).firstOrNull { it.file.path == f.path }
-        val body = entry?.title?.takeIf { it.isNotBlank() } ?: entry?.preview?.takeIf { it.isNotBlank() } ?: T("Note reminder", "Not hatırlatıcısı")
+        val body = label(ctx, item)
+        val note = noteFile(ctx, item)
+        val target = if (note != null && note.extension == "txt")
+            Intent(ctx, NoteActivity::class.java).putExtra("path", note.absolutePath)
+        else Intent(ctx, RemindersActivity::class.java)
         val open = PendingIntent.getActivity(
-            ctx, f.nameWithoutExtension.hashCode(),
-            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            ctx, item.id.hashCode(),
+            target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val n = Notification.Builder(ctx, CHANNEL)
@@ -201,22 +383,23 @@ object Reminders {
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(snoozeAction(ctx, f, 10, T("10 MIN", "10 DK")))
-            .addAction(snoozeAction(ctx, f, 60, T("1 HOUR", "1 SAAT")))
-            .addAction(snoozeAction(ctx, f, -1, T("TOMORROW", "YARIN")))
+            .addAction(action(ctx, item.id, ACTION_DONE, 0, T("DONE", "TAMAM")))
+            .addAction(action(ctx, item.id, ACTION_SNOOZE, 10, T("10 MIN", "10 DK")))
+            .addAction(action(ctx, item.id, ACTION_SNOOZE, 60, T("1 HOUR", "1 SAAT")))
             .build()
-        nm.notify(f.nameWithoutExtension.hashCode(), n)
+        nm.notify(item.id.hashCode(), n)
     }
 
     const val ACTION_SNOOZE = "com.uygar.essentiallite.SNOOZE"
-    private const val EXTRA_MIN = "min"
+    const val ACTION_DONE = "com.uygar.essentiallite.REMIND_DONE"
+    const val EXTRA_ID = "rid"
+    const val EXTRA_MIN = "min"
 
-    /** Ertele düğmesi: [minutes] = -1 ise yarın 09:00. */
-    private fun snoozeAction(ctx: Context, f: File, minutes: Int, label: String): Notification.Action {
+    private fun action(ctx: Context, id: Long, act: String, minutes: Int, label: String): Notification.Action {
         val pi = PendingIntent.getBroadcast(
-            ctx, (f.nameWithoutExtension + minutes).hashCode(),
-            Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_SNOOZE)
-                .putExtra(EXTRA_PATH, f.absolutePath).putExtra(EXTRA_MIN, minutes),
+            ctx, id.hashCode(),
+            Intent(ctx, ReminderReceiver::class.java).setAction(act).setData(Uri.parse("remind:$id/$minutes"))
+                .putExtra(EXTRA_ID, id).putExtra(EXTRA_MIN, minutes),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         @Suppress("DEPRECATION")
@@ -236,23 +419,36 @@ object Reminders {
         }
         return cal.timeInMillis
     }
+
+    /** Yedekten gelen listeyi mevcutla birleştirir. */
+    @Synchronized
+    fun merge(ctx: Context, text: String): Int {
+        val have = load(ctx)
+        val extra = decode(text).filter { n -> have.none { it.id == n.id } }
+        if (extra.isNotEmpty()) store(ctx, have + extra)
+        return extra.size
+    }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        val path = intent.getStringExtra(Reminders.EXTRA_PATH) ?: return
-        val f = File(path)
-        if (!f.exists()) return
+        val id = intent.getLongExtra(Reminders.EXTRA_ID, 0L)
+        val item = Reminders.find(ctx, id) ?: return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (intent.action == Reminders.ACTION_SNOOZE) {
-            nm.cancel(f.nameWithoutExtension.hashCode())
-            val minutes = intent.getIntExtra("min", 10)
-            Reminders.set(ctx, f, Reminders.snoozeTime(minutes))
-            Store.toast(ctx, T("SNOOZED: ${Store.stamp(Reminders.snoozeTime(minutes))}", "ERTELENDİ: ${Store.stamp(Reminders.snoozeTime(minutes))}"))
-            return
+        when (intent.action) {
+            Reminders.ACTION_DONE -> {
+                nm.cancel(id.hashCode())
+                if (item.repeat == Reminders.NONE) Reminders.remove(ctx, id)
+                else Reminders.save(ctx, item.copy(snooze = 0L))
+            }
+            Reminders.ACTION_SNOOZE -> {
+                nm.cancel(id.hashCode())
+                val at = Reminders.snoozeTime(intent.getIntExtra(Reminders.EXTRA_MIN, 10))
+                Reminders.save(ctx, item.copy(snooze = at))
+                Store.toast(ctx, T("SNOOZED: ${Store.stamp(at)}", "ERTELENDİ: ${Store.stamp(at)}"))
+            }
+            else -> Reminders.fire(ctx, id)
         }
-        Reminders.notify(ctx, f)
-        Info.update(f) { it.copy(remind = 0L) }
     }
 }
 
@@ -264,6 +460,8 @@ class BootReceiver : BroadcastReceiver() {
                 Reminders.rescheduleAll(ctx.applicationContext)
                 if (Prefs.get(ctx, "batt_on", false)) BatteryWatch.schedule(ctx.applicationContext)
                 AlarmStore.schedule(ctx.applicationContext)
+                ToolWidgets.refreshAll(ctx.applicationContext)
+                WidgetTick.schedule(ctx.applicationContext)
             } finally { pending.finish() }
         }.start()
     }

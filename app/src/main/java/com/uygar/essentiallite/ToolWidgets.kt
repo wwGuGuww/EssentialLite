@@ -339,6 +339,7 @@ object ToolWidgets {
         Def("m_sayac", S2Sayac::class.java, 176, 80, TimerActivity::class.java, start = true),
         Def("m_metro", S2Metro::class.java, 176, 80, MetronomeActivity::class.java, start = true),
         Def("m_memento", S2Memento::class.java, 176, 80, MementoActivity::class.java),
+        Def("m_remind", S2Remind::class.java, 176, 80, RemindersActivity::class.java),
         Def("l_yakala", S4Yakala::class.java, 372, 80, MainActivity::class.java),
         Def("l_ozet", S4Ozet::class.java, 372, 80, ClockActivity::class.java),
         Def("l_krono", S4Krono::class.java, 372, 80, StopwatchActivity::class.java, start = true)
@@ -354,12 +355,13 @@ object ToolWidgets {
 
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int, d: Def) {
         val bar = d.w == 372 && d.h == 80
-        val rv = RemoteViews(ctx.packageName, if (bar) R.layout.widget_bar else R.layout.widget_tool)
+        val rv = RemoteViews(ctx.packageName, if (bar) R.layout.widget_bar else if (d.kind == "m_alarm") R.layout.widget_alarm else R.layout.widget_tool)
         rv.setImageViewBitmap(R.id.img, runCatching { Art(ctx, d.w, d.h).render(d.kind) }.getOrNull())
         val base = d.kind.hashCode() and 0xFFFFF
         rv.setOnClickPendingIntent(R.id.hit, open(ctx, base, d.target, d.start && d.kind != "l_krono"))
         when (d.kind) {
             "s_sifre" -> rv.setOnClickPendingIntent(R.id.hit, action(ctx, base, WidgetAction.COPY))
+            "m_alarm" -> rv.setOnClickPendingIntent(R.id.btnR, action(ctx, base + 1, WidgetAction.ALARM))
             "l_yakala" -> {
                 rv.setOnClickPendingIntent(R.id.btnA, open(ctx, base + 1, QuickShotActivity::class.java))
                 rv.setOnClickPendingIntent(R.id.btnB, open(ctx, base + 2, NoteActivity::class.java))
@@ -459,6 +461,7 @@ class S2Pil : ToolWidget("m_pil")
 class S2Sayac : ToolWidget("m_sayac")
 class S2Metro : ToolWidget("m_metro")
 class S2Memento : ToolWidget("m_memento")
+class S2Remind : ToolWidget("m_remind")
 class S4Yakala : ToolWidget("l_yakala")
 class S4Ozet : ToolWidget("l_ozet")
 class S4Krono : ToolWidget("l_krono")
@@ -484,12 +487,13 @@ class WidgetTickReceiver : BroadcastReceiver() {
 
 /** Şifre widget'ının YENİLE ve KOPYALA düğmeleri. */
 class WidgetAction : BroadcastReceiver() {
-    companion object { const val REGEN = "com.uygar.essentiallite.W_REGEN"; const val COPY = "com.uygar.essentiallite.W_COPY" }
+    companion object { const val REGEN = "com.uygar.essentiallite.W_REGEN"; const val COPY = "com.uygar.essentiallite.W_COPY"; const val ALARM = "com.uygar.essentiallite.W_ALARM" }
 
     override fun onReceive(ctx: Context, intent: Intent) {
         val app = ctx.applicationContext
         val sp = app.getSharedPreferences("essentiallite_prefs", Context.MODE_PRIVATE)
         when (intent.action) {
+            ALARM -> { Store.toast(app, AlarmStore.toggleNext(app)); ToolWidgets.refreshAll(app) }
             REGEN -> { sp.edit().putString("w_pass", PasswordActivity.sample(16)).apply(); ToolWidgets.refreshAll(app) }
             COPY -> {
                 val pass = sp.getString("w_pass", null) ?: PasswordActivity.sample(16).also { sp.edit().putString("w_pass", it).apply() }

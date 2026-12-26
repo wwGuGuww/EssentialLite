@@ -80,13 +80,16 @@ object Backup {
             while (e != null) {
                 val name = File(e.name).name // yol saldırısına karşı yalnızca dosya adı
                 val target = File(dir, name)
-                if (!target.exists() && name.isNotBlank()) {
+                if (name == "reminders.json" && target.exists()) {
+                    Reminders.merge(ctx, zi.readBytes().toString(Charsets.UTF_8))
+                } else if (!target.exists() && name.isNotBlank()) {
                     target.outputStream().use { zi.copyTo(it) }
                     added++
                 }
                 e = zi.nextEntry
             }
         }
+        Reminders.rescheduleAll(ctx)
         CaptureWidget.refreshAll(ctx)
         return added
     }

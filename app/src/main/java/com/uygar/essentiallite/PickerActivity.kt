@@ -1,7 +1,14 @@
 package com.uygar.essentiallite
 
 import android.graphics.Color
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.EditText
+import android.widget.ScrollView
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -16,7 +23,12 @@ import java.util.Calendar
  */
 class PickerActivity : BaseActivity() {
 
-    private lateinit var file: File
+    private var file: File? = null
+    private var editing: Reminders.Item? = null
+    private var repeat = Reminders.NONE
+    private var manual = false
+    private lateinit var titleField: EditText
+    private lateinit var repeatRow: LinearLayout
     private lateinit var body: LinearLayout
     private lateinit var diffView: TextView
     private lateinit var kur: TextView
@@ -32,15 +44,25 @@ class PickerActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val path = intent.getStringExtra("path")
-        if (path == null) { finish(); return }
-        file = File(path)
+        file = intent.getStringExtra("path")?.let { File(it) }
+        val rid = intent.getLongExtra(Reminders.EXTRA_ID, 0L)
+        editing = if (rid != 0L) Reminders.find(this, rid)
+        else file?.let { f -> Reminders.load(this).firstOrNull { it.note == f.name } }
+        if (file == null) file = editing?.let { Reminders.noteFile(this, it) }
 
         // Varsayılan: bir saat sonrası (dakika 0), yani en yakın uygun zaman.
         val base = Calendar.getInstance().apply { add(Calendar.HOUR_OF_DAY, 1); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }
+        // Takvimde bir gün seçiliyken eklenirse o gün; düzenlemede kayıtlı zaman.
+        val day = intent.getLongExtra("day", 0L)
+        if (day > 0L) {
+            manual = true
+            val nine = Calendar.getInstance().apply { timeInMillis = day; set(Calendar.HOUR_OF_DAY, 9) }.timeInMillis
+            if (nine > System.currentTimeMillis()) base.timeInMillis = nine
+        }
+        editing?.let { base.timeInMillis = it.shown; repeat = it.repeat; manual = true }
         sel = Triple(base.get(Calendar.YEAR), base.get(Calendar.MONTH), base.get(Calendar.DAY_OF_MONTH))
         hour = base.get(Calendar.HOUR_OF_DAY)
-        minute = 0
+        minute = base.get(Calendar.MINUTE)
         vy = sel.first
         vm = sel.second
 
@@ -64,11 +86,43 @@ class PickerActivity : BaseActivity() {
             addView(View(this@PickerActivity), LinearLayout.LayoutParams(0, 1, 1f))
             addView(kur, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56)))
         }
+        titleField = EditText(this).apply {
+            hint = T("What? e.g. tomorrow 15:00 dentist", "Ne? ör. yarın 15:00 dişçi")
+            setHintTextColor(Ui.DIM)
+            setTextColor(Ui.WHITE)
+            textSize = 14f
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            background = Ui.rounded(this@PickerActivity, Ui.BG, 22f, Ui.BORDER2)
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setText(editing?.title.orEmpty())
+            visibility = if (file == null) View.VISIBLE else View.GONE
+            // Yazıdaki tarih/saat takvime kendiliğinden yansır; elle seçim yapılınca durur.
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (manual) return
+                    val at = Reminders.parse(s.toString()) ?: return
+                    val c = Calendar.getInstance().apply { timeInMillis = at }
+                    sel = Triple(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH))
+                    vy = sel.first
+                    vm = sel.second
+                    hour = c.get(Calendar.HOUR_OF_DAY)
+                    minute = c.get(Calendar.MINUTE)
+                    render()
+                }
+            })
+        }
+        repeatRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        drawRepeat()
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(body) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Ui.BG)
             setPadding(dp(20), dp(44), dp(20), dp(28))
-            addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(titleField, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, dp(12)) })
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(repeatRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(10), 0, 0) })
             addView(footer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(0, dp(12), 0, 0)
             })
@@ -82,9 +136,37 @@ class PickerActivity : BaseActivity() {
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
+    private fun drawRepeat() {
+        repeatRow.removeAllViews()
+        listOf(T("ONCE", "BİR KEZ"), T("DAILY", "GÜNLÜK"), T("WEEKLY", "HAFTALIK"), T("MONTHLY", "AYLIK"), T("YEARLY", "YILLIK")).forEachIndexed { i, label ->
+            val on = i == repeat
+            repeatRow.addView(Ui.text(this, label, 9f, if (on) Ui.WHITE else Ui.GREY, bold = on).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                background = Ui.rounded(this@PickerActivity, Color.TRANSPARENT, 18f, if (on) Ui.RED else Ui.LINE)
+                setOnClickListener { repeat = i; drawRepeat() }
+            }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { setMargins(0, 0, if (i < 4) dp(5) else 0, 0) })
+        }
+    }
+
     private fun save() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+            return
+        }
+        commit()
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(req, perms, results)
+        if (req == 7 && targetMillis() > System.currentTimeMillis()) commit()
+    }
+
+    private fun commit() {
         val at = targetMillis()
-        Reminders.set(this, file, at)
+        val f = file
+        if (f != null) Reminders.set(this, f, at, repeat)
+        else Reminders.save(this, Reminders.Item(editing?.id ?: System.currentTimeMillis(), titleField.text.toString().trim(), at, at, repeat))
         Store.toast(this, T("REMINDER: ${Store.stamp(at)}", "HATIRLATICI: ${Store.stamp(at)}"))
         finish()
     }
@@ -134,7 +216,7 @@ class PickerActivity : BaseActivity() {
 
         val content = FrameLayout(this)
         content.addView(if (tab == "date") calendarView() else timeView())
-        body.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(0, dp(14), 0, 0) })
+        body.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(14), 0, 0) })
     }
 
     private fun tabBox(label: String, value: String, selected: Boolean, onClick: () -> Unit): View = LinearLayout(this).apply {
@@ -169,6 +251,7 @@ class PickerActivity : BaseActivity() {
                     vm = sel.second
                     hour = hh
                     minute = 0
+                    manual = true
                     render()
                 }
             }
@@ -237,6 +320,7 @@ class PickerActivity : BaseActivity() {
                             Ui.pressAnim(this)
                             setOnClickListener {
                                 sel = Triple(vy, vm, d)
+                                manual = true
                                 render()
                             }
                         }
@@ -268,9 +352,9 @@ class PickerActivity : BaseActivity() {
     private fun stepper(value: Int, onStep: (Int) -> Unit): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        addView(arrow("+") { onStep(1); render() })
+        addView(arrow("+") { onStep(1); manual = true; render() })
         addView(Ui.display(this@PickerActivity, "%02d".format(value), 96f, Ui.WHITE).apply { gravity = Gravity.CENTER })
-        addView(arrow("−") { onStep(-1); render() })
+        addView(arrow("−") { onStep(-1); manual = true; render() })
     }
 
     private fun arrow(label: String, onClick: () -> Unit): TextView = Ui.text(this, label, 26f, Ui.GREY2, bold = true).apply {

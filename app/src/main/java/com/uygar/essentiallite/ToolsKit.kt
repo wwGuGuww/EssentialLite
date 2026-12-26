@@ -225,6 +225,11 @@ object ToolUi {
         tile(T("CALC", "HESAP"), CalcActivity::class.java) {
             addView(KeyDots(a, 10), LinearLayout.LayoutParams(MATCH, dpx(10 * 3 + 5 * 2)))
         }
+        val soon = Reminders.visible(a).firstOrNull { it.shown > System.currentTimeMillis() }
+        tile(T("REMIND", "HATIRLAT"), RemindersActivity::class.java) {
+            addView(Ui.display(a, soon?.let { Store.dateOf(it.shown) } ?: "--.--", 24f))
+            addView(Ui.text(a, soon?.let { Reminders.label(a, it) } ?: T("NOTHING DUE", "BEKLEYEN YOK"), 9f, Ui.GREY).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dpx(6), 0, 0) })
+        }
         tile(T("TIMER", "SAYAÇ"), TimerActivity::class.java) {
             addView(Ui.display(a, "05:00", 24f))
             addView(View(a).apply { background = Ui.rounded(a, Ui.OFF, 2f) }, LinearLayout.LayoutParams(MATCH, dpx(3)).apply { setMargins(0, dpx(7), 0, 0) })
@@ -256,7 +261,7 @@ object ToolUi {
         }
     }
 
-    const val TOOL_COUNT = 11
+    const val TOOL_COUNT = 12
 }
 
 /** 4×3 mini tuş noktaları: sırayla biri yanar (tasarım: Hesap kartı). */
@@ -319,6 +324,7 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
         Tool("level", 2, "spirit level surface measure su terazisi düzlem ölçü", false), Tool("metro", 3, "metronome bpm tempo music metronom müzik", true),
         Tool("pass", 5, "password generator security şifre parola üretici güvenlik", true),
         Tool("link", 4, "pc link computer qr sync file notification system pc bağlantısı bilgisayar senkron dosya bildirim sistem", true),
+        Tool("remind", 1, "reminder calendar date agenda hatırlatıcı takvim tarih ajanda", true),
         Tool("memento", 1, "memento mori death life remaining time yaşam ömür", false)
     )
     private val cats = listOf(T("ALL", "TÜMÜ"), T("TIME", "ZAMAN"), T("MEASURE", "ÖLÇÜ"), T("MUSIC", "MÜZİK"), T("SYSTEM", "SİSTEM"), T("GENERATE", "ÜRET"))
@@ -569,6 +575,13 @@ class ToolsActivity : BaseActivity(), SensorEventListener {
                 })
                 addView(Ui.text(this@ToolsActivity, "4/4 · ALLEGRO", 10f, Ui.GREY).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(6), 0, 0) })
             })
+            "remind" -> {
+                val soon = Reminders.visible(this).firstOrNull { it.shown > System.currentTimeMillis() }
+                box(T("REMINDERS · CALENDAR", "HATIRLATICI · TAKVİM"), RemindersActivity::class.java, {
+                    addView(Ui.display(this@ToolsActivity, soon?.let { Store.stamp(it.shown) } ?: "--.--", 34f))
+                    addView(Ui.text(this@ToolsActivity, soon?.let { Reminders.label(this@ToolsActivity, it) } ?: T("NOTHING DUE", "BEKLEYEN YOK"), 10f, Ui.GREY).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(0, dp(8), 0, 0) })
+                })
+            }
             "memento" -> {
                 val st = Memento.state(this)
                 box("MEMENTO MORI", MementoActivity::class.java, {
@@ -682,7 +695,7 @@ private class MiniBubble(ctx: Context) : View(ctx) {
 // Şifre üretici (tasarım 20)
 // ---------------------------------------------------------------------------------------------
 
-/** 33 noktalı uzunluk ölçeği: dokunup sürükleyerek 8–40 arası seçilir. */
+/** 37 noktalı uzunluk ölçeği: dokunup sürükleyerek 4–40 arası seçilir. */
 private class DotScale(ctx: Context, private val onValue: (Int) -> Unit) : View(ctx) {
     var value = 16
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -691,9 +704,9 @@ private class DotScale(ctx: Context, private val onValue: (Int) -> Unit) : View(
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (30 * d).toInt())
 
     override fun onDraw(c: Canvas) {
-        val slot = width / 33f
-        val cur = value - 8
-        for (i in 0 until 33) {
+        val slot = width / 37f
+        val cur = value - 4
+        for (i in 0 until 37) {
             paint.color = if (i < cur) Ui.WHITE else if (i == cur) Ui.RED else Ui.BORDER2
             c.drawCircle((i + 0.5f) * slot, 16 * d, 2 * d, paint)
         }
@@ -703,7 +716,7 @@ private class DotScale(ctx: Context, private val onValue: (Int) -> Unit) : View(
         if (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE) {
             parent?.requestDisallowInterceptTouchEvent(true)
             val f = (e.x / width).coerceIn(0f, 1f)
-            onValue((8 + (f * 32).roundToInt()).coerceIn(8, 40))
+            onValue((4 + (f * 36).roundToInt()).coerceIn(4, 40))
         }
         return true
     }
@@ -816,6 +829,14 @@ class PasswordActivity : BaseActivity() {
             addView(regen, LinearLayout.LayoutParams(dp(120), dp(56)))
         }
 
+        val save = outlineBtn(this, T("SAVE", "KAYDET"), false, Ui.LINE, Ui.WHITE) { askToSavePassword(this, pw) {} }
+        val saved = outlineBtn(this, T("SAVED", "KAYITLILAR"), false, Ui.LINE, Ui.GREY) { startActivity(Intent(this, SavedPasswordsActivity::class.java)) }
+        val vaultRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(save, LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(0, 0, dp(10), 0) })
+            addView(saved, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }
+
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(card, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -827,6 +848,7 @@ class PasswordActivity : BaseActivity() {
             addView(grid, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(18), 0, 0) })
             addView(View(this@PasswordActivity), LinearLayout.LayoutParams(1, 0, 1f))
             addView(buttons, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(18), 0, 0) })
+            addView(vaultRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, dp(8), 0, 0) })
         }
         ToolUi.screen(this, T("PASSWORD", "ŞİFRE"), T("GENERATED ON DEVICE", "CİHAZDA ÜRETİLİR"), ScrollView(this).apply {
             isFillViewport = true
@@ -860,7 +882,9 @@ class PasswordActivity : BaseActivity() {
         scale.value = len
         scale.invalidate()
         val kinds = on.count { it }
-        val score = minOf(5, Math.round(len / 40f * 3f + kinds * 0.6f))
+        // Kısa şifre, karakter çeşidi ne olursa olsun güçlü sayılmaz.
+        val cap = if (len < 6) 1 else if (len < 8) 2 else 5
+        val score = minOf(cap, Math.round(len / 40f * 3f + kinds * 0.6f))
         strengthText.text = when {
             score <= 1 -> T("WEAK", "ZAYIF")
             score == 2 -> T("MEDIUM", "ORTA")

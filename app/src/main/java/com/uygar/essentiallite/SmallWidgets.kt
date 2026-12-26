@@ -113,6 +113,18 @@ internal fun Art.small(kind: String) {
             }
         }
 
+        "m_remind" -> {
+            val next = Reminders.visible(ctx).firstOrNull { it.shown > System.currentTimeMillis() }
+            if (next == null) { big("--:--", 16f, 45f, 29f); small(T("NO REMINDER", "HATIRLATICI YOK"), 16f, 63f, size = 8f) }
+            else {
+                big(Store.stamp(next.shown).substringAfter(' '), 16f, 45f, 29f)
+                text(Store.dateOf(next.shown), 162f, 36f, 11f, WHITE, bold = true, align = Paint.Align.RIGHT)
+                val label = Reminders.label(ctx, next)
+                small(if (label.length > 22) label.take(21) + "…" else label, 16f, 64f, size = 9f)
+                dot(155f, 55f, 3.5f, RED)
+            }
+        }
+
         "l_yakala" -> {
             dot(24f, 40f, 3.5f, RED)
             text("DOTMATTER", 34f, 44f, 11f, WHITE, bold = true, spacing = 0.14f)

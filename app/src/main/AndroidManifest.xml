@@ -127,6 +127,7 @@
         <activity android:name=".PickerActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PlayerActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ToolsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".SavedPasswordsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PasswordActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ClockActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".StopwatchActivity" android:exported="false" android:screenOrientation="portrait" />
@@ -254,6 +255,11 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
         </receiver>
+        <receiver android:name=".S2Remind" android:exported="true" android:label="Dotmatter · Reminder 2×1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2x1" />
+        </receiver>
+        <activity android:name=".RemindersActivity" android:exported="false" android:screenOrientation="portrait" />
         <receiver android:name=".S4Yakala" android:exported="true" android:label="Dotmatter · Capture 4×1">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x1" />

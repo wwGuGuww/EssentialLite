@@ -78,6 +78,37 @@ object AlarmStore {
                 .put("tone", a.tone).put("glyph", a.glyph).put("count", a.count).put("gap", a.gap))
         }
         sp(ctx).edit().putString("alarms", arr.toString()).apply()
+        refreshWidgets(ctx)
+    }
+
+    /** Alarm widget'ları değişikliği hemen göstersin diye yeniden çizer (dakikalık yenilemeyi beklemez). */
+    fun refreshWidgets(ctx: Context) {
+        val app = ctx.applicationContext
+        Thread { runCatching { ToolWidgets.refreshAll(app) } }.start()
+    }
+
+    /**
+     * Widget'taki anahtar: açıkken en yakın alarmı kapatır ve hatırlar; kapalıyken en son kapatılanı (yoksa ilk alarmı)
+     * yeniden açar. Döndürülen metin ekranda kısa bir bildirim olarak gösterilir.
+     */
+    fun toggleNext(ctx: Context): String {
+        val list = load(ctx)
+        val now = System.currentTimeMillis()
+        val next = list.filter { it.on }.minByOrNull { nextTrigger(it, now) }
+        val target: A
+        if (next != null) {
+            target = next
+            target.on = false
+            sp(ctx).edit().putLong("widget_alarm_off", next.id).apply()
+        } else {
+            val id = sp(ctx).getLong("widget_alarm_off", 0L)
+            target = list.firstOrNull { it.id == id } ?: list.firstOrNull() ?: return T("NO ALARM · OPEN THE APP", "ALARM YOK · UYGULAMAYI AÇ")
+            target.on = true
+        }
+        save(ctx, list)
+        schedule(ctx)
+        val t = ToolUi.p2((target.m / 60).toLong()) + ":" + ToolUi.p2((target.m % 60).toLong())
+        return if (target.on) T("ALARM ON · $t", "ALARM AÇIK · $t") else T("ALARM OFF · $t", "ALARM KAPALI · $t")
     }
 
     /** Index of the last ring of an alarm (0 when the series is off). */
@@ -101,7 +132,7 @@ object AlarmStore {
     fun next(ctx: Context): Pair<String, String>? {
         val now = System.currentTimeMillis()
         val best = load(ctx).filter { it.on }.map { it to nextTrigger(it, now) }.minByOrNull { it.second } ?: return null
-        val min = ((best.second - now) / 60000).toInt()
+        val min = ((best.second - now + 59_999L) / 60000).toInt()
         val t = ToolUi.p2((best.first.m / 60).toLong()) + ":" + ToolUi.p2((best.first.m % 60).toLong())
         return t to T("IN ${min / 60} H ${min % 60} MIN", "${min / 60} SA ${min % 60} DK SONRA")
     }
@@ -232,6 +263,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val k = intent.getIntExtra("k", 0)
         val list = AlarmStore.load(app)
         val a = list.firstOrNull { it.id == id }
+        AlarmStore.refreshWidgets(app)
         val last = a?.let { AlarmStore.last(it) } ?: 0
         val left = if (a != null && k < last) last - k else 0
         AlarmStore.notifyRing(app, id, intent.getIntExtra("m", 0), intent.getStringExtra("label") ?: "", left)
